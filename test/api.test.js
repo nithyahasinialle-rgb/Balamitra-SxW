@@ -228,3 +228,20 @@ test("commands: attendance larger than the class is rejected, not saved", async 
   assert.equal(p.canExecute, false);
   assert.ok(p.validation.errors.some((e) => /only \d+ children/.test(e)));
 });
+test("commands: a same-day duplicate replay is reported as DUPLICATE so the device can offer Replace", async () => {
+  reset(); W = await login("ANGANWADI_WORKER");
+  const text = "Distributed nutrition to 2 pregnant women";
+  const first = await call("POST", "/api/commands/execute", { token: W, body: { text } });
+  assert.equal(first.status, 200);
+  const again = await call("POST", "/api/commands/execute", { token: W, body: { text } });
+  assert.equal(again.status, 409);
+  assert.equal(again.json.code, "DUPLICATE");
+  const replaced = await call("POST", "/api/commands/execute", { token: W, body: { text, choices: { replace: true } } });
+  assert.equal(replaced.status, 200);
+});
+test("monthly summary uses singular and plural correctly", async () => {
+  const r = (await call("GET", "/api/reports/monthly?lang=en", { token: W })).json;
+  const s = r.summary.join(" ");
+  assert.doesNotMatch(s, /\b1 (new registrations|births|times|groups|days|activities)\b/);
+  assert.doesNotMatch(s, /\b1 children were\b|\b1 home visits were\b/);
+});

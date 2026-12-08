@@ -224,9 +224,9 @@
       (p.validation.errors || []).forEach((w) => (h += `<div class="fin-err">${esc(w)}</div>`));
       (p.needsInput || []).forEach((n, i) => (h += needsHtml(n, i)));
       if (p.result) h += resultHtml(p);
-      if (p.updates && p.updates.length) h += `<div class="fin-note">On confirm this updates: ${p.updates.map(esc).join(", ")}.</div>`;
+      if (p.canExecute && !p.readOnly && p.updates && p.updates.length) h += `<div class="fin-note">On confirm this updates: ${p.updates.map(esc).join(", ")}.</div>`;
       if (p.canExecute) h += `<div class="fin-row"><button class="btn btn-green" id="cmd-confirm">${p.readOnly ? (p.result && p.result.navigate ? "Open" : "Done") : "Confirm and save"}</button><button class="btn btn-outline" id="cmd-cancel">Cancel</button></div>`;
-      else if (p.denied || !p.ok) h += `<div class="fin-note">Nothing was changed.</div>`;
+      else if ((p.denied || !p.ok) && !(p.validation.errors || []).some((e) => /Nothing was changed/.test(e))) h += `<div class="fin-note">Nothing was changed.</div>`;
       h += `</div>`; out.innerHTML = h;
       bindNeeds(p); const cf = $("#cmd-confirm"); if (cf) cf.onclick = () => confirm_(p); const cn = $("#cmd-cancel"); if (cn) cn.onclick = () => { out.innerHTML = ""; st.choices = {}; };
       if (!p.ok && p.suggestions) $("#cmd-sug").innerHTML = sug(p.suggestions);
@@ -261,7 +261,7 @@
       if (!r.ok) { out.innerHTML = `<div class="fin-err">${esc(r.json.error || "Not saved.")}</div>`; show(r.json.parsed || p); return; }
       const j = r.json;
       if (j.readOnly && j.result && j.result.navigate) { closeModal(); appState.tab = j.result.navigate.tab; appState.selectedChildId = null; if (j.result.navigate.report) FIN.pending = { report: true }; render(); return; }
-      if (j.readOnly) { return; }
+      if (j.readOnly) { closeModal(); return; }
       out.innerHTML = `<div class="fin-ok"><strong>Saved.</strong> ${esc(j.summary || "")}<br/>Updated: ${(j.updated || []).map(esc).join(", ")}.</div>${(j.warnings || []).map((w) => `<div class="fin-warn">${esc(w)}</div>`).join("")}${(j.stockWarnings || []).map((w) => `<div class="fin-warn">${esc(w)}</div>`).join("")}<div class="fin-row"><button class="btn btn-primary btn-sm" id="cmd-new">New command</button><button class="btn btn-outline btn-sm" onclick="closeModal()">Close</button></div>`;
       $("#cmd-new").onclick = () => { ta.value = ""; st.choices = {}; out.innerHTML = ""; ta.focus(); };
       FIN.refresh();
@@ -286,7 +286,7 @@
     }
     if (prefill) run();
   };
-  document.addEventListener("keydown", (e) => { if (e.altKey && (e.key === "v" || e.key === "V") && BM.user) { e.preventDefault(); FIN.openCommand(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("login-gate")) { const m = document.getElementById("modal-root"); if (m && !m.classList.contains("hidden")) { closeModal(); return; } } if (e.altKey && (e.key === "v" || e.key === "V") && BM.user) { e.preventDefault(); FIN.openCommand(); } });
 
   // lightweight language switching keeps working: re-render rebuilds nav labels
   document.querySelectorAll(".lang-btn").forEach((b) => b.addEventListener("click", () => setTimeout(() => { if (BM.user) render(); }, 0)));

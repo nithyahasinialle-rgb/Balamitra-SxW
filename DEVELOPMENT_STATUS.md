@@ -1,12 +1,12 @@
 # Development status
 
-As of 8 Dec 2026, branch `finale-round3`. This file only claims what was actually run.
+As of 9 Dec 2026, branch `main`. This file only claims what was actually run.
 
 ## Verified
 
 | What | How | Result |
 |---|---|---|
-| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 26 tests, in-process server) | 26 pass |
+| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 28 tests, in-process server) | 28 pass |
 | Teacher cannot reach maternal, growth, visual, distribution, CSV, pregnancy register, child creation | tests | 403 on each |
 | Teacher state contains no Aadhaar, growth or nutrition history | test | confirmed |
 | Age boundaries (35 vs 36 months, 71 vs 72) | unit checks while building | correct |
@@ -20,18 +20,43 @@ As of 8 Dec 2026, branch `finale-round3`. This file only claims what was actuall
 | UI as teacher: 4 tabs, tasks, attendance | in-app browser | correct |
 | Offline: server stopped, attendance saved on device, status chip showed "Offline, 1 saved on device"; after restart and sign-in the record synced and the register showed 9 of 10 present | in-app browser | correct |
 
+## Full walkthrough in real Chromium (9 Dec)
+
+Driven with Playwright (Chromium) at 390 x 844 against a local server. Every step below was run and its result read back.
+
+| Flow | Result |
+|---|---|
+| Worker: command bar intents, pregnancy registration, birth (weight needs a source), lactating group, distribution, home visit, registers, CSV | correct |
+| Worker: photo observation with a generated image (quality check, consent required, "unsure" outcome) | correct, no diagnosis wording |
+| Worker: add child by DOB (missing DOB refused), age-group filter | correct |
+| Teacher: 4 tabs, attendance with one absent, classroom activity (empty title refused inline), learning note, concern sent to the worker, pregnancy command denied | correct |
+| Service worker | `navigator.serviceWorker.ready` resolves with an active worker |
+| Offline reload: network cut, page reloaded | opens from the saved copy with the role's tabs and an "Offline" chip |
+| Offline save then reconnect | queued command synced; audit shows it with `via: voice` |
+| Offline record that clashes with one saved online the same day | shown as a conflict with "Replace with mine / Keep the existing one"; Replace updated the register |
+| Telugu UI at 390 px | no sideways scrolling; all six tabs fit |
+
+Fixed during this pass:
+- Offline reload hung on "Initializing": the health check had no offline answer, and the signed-in user was not remembered, so the saved copy was never used. Both fixed in `finale-core.js`.
+- An offline voice command that duplicated today's record came back as a plain error, so only "Try again" was offered (which would always fail). It is now reported as `DUPLICATE` (409), so the device offers Replace or Keep.
+- "Nothing was changed." appeared twice on an unknown command. "On confirm this updates..." showed even when nothing could run. The "Done" button on read-only answers did nothing. Escape did not close dialogs.
+- The sign-in screen left the app behind it reachable by keyboard and screen readers; it is now `inert` while signing in.
+- The monthly summary said "1 new registrations" and similar; singular and plural are now correct (English).
+- On a 375-390 px phone the six-tab bar and the language row pushed the page sideways.
+
 ## Verified in Docker (8 Dec)
 
 `docker compose up --build` on Docker Desktop: container starts with no keys, `/api/health` ok, `/` serves the app, unauthenticated API returns 401, teacher gets 403 on maternal, a voice-command registration survives `docker compose restart` (named volume + `DATA_FILE`). This found a real bug: a record written within 300 ms of a stop was lost. Fixed by flushing on SIGTERM/SIGINT/exit.
 
 ## Not verified (do not claim)
 
-- **Service worker / PWA install**: the in-app browser logged an error when registering `sw.js`, so the service worker has **not** been seen working anywhere. Reloading the page with the server unreachable has therefore not been verified. What *was* verified is offline *saving* from an already loaded page.
+- **PWA install to a home screen**: not tried. The service worker and offline reload were verified in desktop Chromium only (see above); the Claude desktop in-app browser refuses to register service workers, which is a limit of that browser.
 - **Real phone**: PWA install and camera capture were not tried on a physical device.
 - **Wispr Flow itself**: the app was never typed into by Wispr here. The claim is only that it is an ordinary labelled `textarea`.
 - **Browser microphone** (Web Speech API) was not exercised; it needs Chrome or Edge and a mic.
 - **Screen readers**: labels and roles are set, but no screen-reader pass was done.
 - **Telugu and Hindi wording** in the education cards and report summaries has not been reviewed by a native speaker.
+- **Finale screens are English-first**: the original screens and navigation follow the language switch, but the newer task list, command bar, mothers, registers and pre-school screens stay in English. The monthly report summary is available in English, Hindi and Telugu.
 - **Load, concurrency, security review**: none. This is an in-memory demo server with demo accounts.
 
 ## Known limits

@@ -44,3 +44,11 @@
 .vis-outcome.concern{background:#FFF4D6}.vis-outcome.ok{background:#E8F5E9}.vis-outcome.q{background:#ECEFF1}
 .bottom-nav.six .nav-label{font-size:10px}.bottom-nav.five .nav-label{font-size:10.5px}
 @media (min-width:700px){.cmd-fab{right:calc(50% - 330px)}}
+/* Narrow phones: five or six tabs share the bar evenly instead of pushing the last one off-screen,
+   and the language row scrolls inside itself rather than widening the page. */
+.bottom-nav.five,.bottom-nav.six{gap:2px;padding-left:4px;padding-right:4px;box-sizing:border-box}
+.bottom-nav.five .nav-btn,.bottom-nav.six .nav-btn{flex:1 1 0;min-width:0;padding:5px 2px}
+.bottom-nav.five .nav-label,.bottom-nav.six .nav-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lang-pills{max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
+.lang-pills::-webkit-scrollbar{display:none}
+.lang-btn{flex:0 0 auto}

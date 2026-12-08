@@ -9,9 +9,13 @@
 (function () {
   const TOKEN_KEY = "bm_token";
   const realFetch = window.fetch.bind(window);
+  const USER_KEY = "bm_user";
   let token = sessionStorage.getItem(TOKEN_KEY) || "";
   let gate = null, resolveGate = null;
-  const BM = (window.BM = { user: null, queue: [], syncing: false, online: navigator.onLine, listeners: [] });
+  // The last signed-in user is kept with the token (same tab only) so an offline reload can still open that user's saved copy.
+  // It only decides which cached data to show; every request is still checked by the server.
+  let savedUser = null; try { savedUser = token ? JSON.parse(sessionStorage.getItem(USER_KEY) || "null") : null; } catch (e) {}
+  const BM = (window.BM = { user: savedUser, queue: [], syncing: false, online: navigator.onLine, listeners: [] });
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   BM.esc = esc;
@@ -62,7 +66,8 @@
     const url = typeof input === "string" ? input : input.url;
     const p = pathOf(url);
     const isApi = url.startsWith("/api/");
-    if (!isApi || p.startsWith("/api/auth/") || p === "/api/health") return realFetch(input, init);
+    if (p === "/api/health") return realFetch(input, init).catch(() => jsonResponse({ status: "offline", offline: true }));
+    if (!isApi || p.startsWith("/api/auth/")) return realFetch(input, init);
     if (!token) await (gate || requireLogin());
     const method = String(init.method || "GET").toUpperCase();
     const headers = { ...(init.headers || {}), authorization: "Bearer " + token };
@@ -86,7 +91,7 @@
     }
     BM.online = true;
     if (r.status === 401) {
-      token = ""; sessionStorage.removeItem(TOKEN_KEY); BM.user = null;
+      token = ""; sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(USER_KEY); BM.user = null;
       await (gate || requireLogin());
       return window.fetch(input, init);
     }
@@ -132,6 +137,12 @@
   setInterval(() => { if (navigator.onLine) syncNow(); }, 20000);
 
   // ---------- sign-in ----------
+  // While the sign-in screen is up, the app behind it is hidden from keyboard and screen readers.
+  function shell(lock) {
+    document.querySelectorAll("body > *:not(#login-gate):not(script)").forEach((n) => {
+      if (lock) { n.setAttribute("inert", ""); n.setAttribute("aria-hidden", "true"); } else { n.removeAttribute("inert"); n.removeAttribute("aria-hidden"); }
+    });
+  }
   async function requireLogin() {
     if (gate) return gate;
     gate = new Promise((r) => (resolveGate = r));
@@ -139,8 +150,8 @@
     return gate;
   }
   function done(out) {
-    token = out.token; sessionStorage.setItem(TOKEN_KEY, token); BM.user = out.user;
-    const el = document.getElementById("login-gate"); if (el) el.remove();
+    token = out.token; sessionStorage.setItem(TOKEN_KEY, token); BM.user = out.user; sessionStorage.setItem(USER_KEY, JSON.stringify(out.user));
+    const el = document.getElementById("login-gate"); if (el) el.remove(); shell(false);
     gate = null; if (resolveGate) resolveGate(); resolveGate = null;
     refreshQueue().then(syncNow);
     document.dispatchEvent(new CustomEvent("bm-login", { detail: out.user }));
@@ -165,7 +176,7 @@
         <div id="login-err" class="login-err" role="alert"></div>
         <button class="btn btn-dark" type="submit">Sign in</button>
       </form>`;
-    document.body.appendChild(div);
+    document.body.appendChild(div); shell(true);
     const err = div.querySelector("#login-err");
     div.querySelectorAll("[data-role]").forEach((b) => (b.onclick = async () => {
       err.textContent = "";
@@ -180,7 +191,7 @@
   }
   BM.logout = async () => {
     try { await realFetch("/api/auth/logout", { method: "POST", headers: { authorization: "Bearer " + token } }); } catch (e) {}
-    token = ""; sessionStorage.removeItem(TOKEN_KEY); BM.user = null; await cClear();
+    token = ""; sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(USER_KEY); BM.user = null; await cClear();
     location.reload();
   };
   BM.api = async (method, path, body) => {
@@ -192,11 +203,12 @@
   // restore an existing session after a page reload
   if (token) {
     realFetch("/api/auth/me", { headers: { authorization: "Bearer " + token } }).then(async (r) => {
-      if (r.ok) { BM.user = (await r.json()).user; document.dispatchEvent(new CustomEvent("bm-login", { detail: BM.user })); refreshQueue().then(syncNow); }
-      else { token = ""; sessionStorage.removeItem(TOKEN_KEY); }
+      if (r.ok) { BM.user = (await r.json()).user; sessionStorage.setItem(USER_KEY, JSON.stringify(BM.user)); document.dispatchEvent(new CustomEvent("bm-login", { detail: BM.user })); refreshQueue().then(syncNow); }
+      else { token = ""; sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(USER_KEY); BM.user = null; }
     }).catch(() => {
-      // offline reload: keep the token; the cached /api/me is not needed, user comes from cache of /api/state
-      realFetch("/api/health").catch(() => {});
+      // Offline reload: keep the token and the saved user, and open the saved copy. Sync runs when the connection returns.
+      BM.online = false; emit();
+      if (BM.user) document.dispatchEvent(new CustomEvent("bm-login", { detail: BM.user }));
     });
   }
   refreshQueue();

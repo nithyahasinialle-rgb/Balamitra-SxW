@@ -398,7 +398,11 @@ function execute(ctx, user, { text, choices = {}, clientOp = null }) {
   if (clientOp && db.ops[clientOp]) return { status: 200, body: { ...db.ops[clientOp], replayed: true } };
   const p = parse(ctx, user, text, choices);
   if (p.denied) return { status: 403, body: { ok: false, error: p.validation.errors[0], code: "FORBIDDEN" } };
-  if (!p.canExecute) return { status: 422, body: { ok: false, error: p.validation.errors[0] || "Needs more information.", parsed: p } };
+  if (!p.canExecute) {
+    // A same-day duplicate is reported as DUPLICATE so an offline replay shows "Replace with mine / Keep the existing one".
+    const dup = (p.needsInput || []).some((n) => ["replace", "allowDuplicate", "allowSecond"].includes(n.key));
+    return { status: dup ? 409 : 422, body: { ok: false, error: p.validation.errors[0] || "Needs more information.", code: dup ? "DUPLICATE" : undefined, parsed: p } };
+  }
   if (p.readOnly || !p.plan) return { status: 200, body: { ok: true, readOnly: true, result: p.result, parsed: p } };
   const r = run(ctx, user, p.plan, { via: "voice", clientOp });
   if (r.error) return { status: r.status || 400, body: { ok: false, error: r.error, code: r.code, parsed: p } };
