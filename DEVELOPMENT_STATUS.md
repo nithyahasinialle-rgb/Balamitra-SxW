@@ -20,9 +20,12 @@ As of 8 Dec 2026, branch `finale-round3`. This file only claims what was actuall
 | UI as teacher: 4 tabs, tasks, attendance | in-app browser | correct |
 | Offline: server stopped, attendance saved on device, status chip showed "Offline, 1 saved on device"; after restart and sign-in the record synced and the register showed 9 of 10 present | in-app browser | correct |
 
+## Verified in Docker (8 Dec)
+
+`docker compose up --build` on Docker Desktop: container starts with no keys, `/api/health` ok, `/` serves the app, unauthenticated API returns 401, teacher gets 403 on maternal, a voice-command registration survives `docker compose restart` (named volume + `DATA_FILE`). This found a real bug: a record written within 300 ms of a stop was lost. Fixed by flushing on SIGTERM/SIGINT/exit.
+
 ## Not verified (do not claim)
 
-- **`docker compose up --build`** was not run: Docker Desktop was not running on the build machine. The compose file changed (volume and env), so run it once before the finale.
 - **Service worker / PWA install**: the in-app browser logged an error when registering `sw.js`, so the service worker has **not** been seen working anywhere. Reloading the page with the server unreachable has therefore not been verified. What *was* verified is offline *saving* from an already loaded page.
 - **Real phone**: PWA install and camera capture were not tried on a physical device.
 - **Wispr Flow itself**: the app was never typed into by Wispr here. The claim is only that it is an ordinary labelled `textarea`.

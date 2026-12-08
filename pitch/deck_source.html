@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Balamitra Pitch Deck</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Telugu:wght@600;700&family=Noto+Sans+Kannada:wght@600;700&display=block" rel="stylesheet">
+<style>
+@page { size: 1280px 720px; margin: 0; }
+:root { --ink:#1d1a14; --muted:#5f574a; --sun:#e8b33a; --sun-soft:#fbf1d8; --line:#e6dcc6; --green:#2f6b47; --red:#a4452c; --paper:#fffdf8; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:Inter,"Noto Sans Devanagari","Noto Sans Telugu","Noto Sans Kannada","Nirmala UI",sans-serif; color:var(--ink); background:#fff; }
+.s { width:1280px; height:720px; padding:46px 72px 52px; position:relative; page-break-after:always; overflow:hidden; background:var(--paper); display:flex; flex-direction:column; }
+.s:last-child { page-break-after:auto; }
+.tag { font-size:14px; font-weight:700; color:#9a6d0b; margin-bottom:8px; letter-spacing:.04em; text-transform:uppercase; }
+h1 { font-size:36px; line-height:1.18; font-weight:700; margin-bottom:18px; max-width:1120px; }
+h2 { font-size:20px; font-weight:700; margin-bottom:6px; }
+p, li { font-size:18px; line-height:1.42; }
+.muted { color:var(--muted); } .small { font-size:15px; line-height:1.42; }
+ul { padding-left:22px; } li { margin-bottom:6px; }
+.cols { display:grid; gap:22px; } .c2 { grid-template-columns:1fr 1fr; } .c3 { grid-template-columns:1fr 1fr 1fr; } .c4 { grid-template-columns:repeat(4,1fr); }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 20px; }
+.card.hl { background:var(--sun-soft); border-color:#efd58f; }
+.big { font-size:36px; font-weight:800; line-height:1.1; color:#8a5c00; }
+.pg { position:absolute; right:72px; bottom:18px; font-size:13px; color:#8b8170; }
+table { width:100%; border-collapse:collapse; font-size:16px; }
+th { text-align:left; background:var(--sun-soft); padding:7px 10px; border-bottom:2px solid #efd58f; font-size:13px; }
+td { padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.33; }
+.dense td { font-size:14.5px; padding:6px 9px; } .dense th { font-size:12px; padding:6px 9px; }
+.flow { display:flex; gap:10px; align-items:stretch; margin:4px 0 20px; }
+.step { flex:1; background:#fff; border:1px solid var(--line); border-top:5px solid var(--sun); border-radius:10px; padding:12px 14px; }
+.step b { display:block; font-size:19px; margin-bottom:3px; } .step span { font-size:15px; color:var(--muted); line-height:1.33; display:block; }
+.arrow { align-self:center; font-size:24px; color:#c49423; }
+.quote { font-size:18px; line-height:1.4; border-left:5px solid var(--sun); padding:2px 0 2px 16px; font-style:italic; }
+.ok { color:var(--green); font-weight:700; }
+.mt { margin-top:14px; }
+.lead { font-size:19px; line-height:1.35; color:var(--muted); margin:-10px 0 16px; max-width:1120px; }
+.refs ol { padding-left:26px; } .refs li { font-size:13.5px; margin-bottom:3px; line-height:1.35; }
+.title { background:#111; color:#fff8e6; justify-content:center; border-left:18px solid #f5c400; }
+.title .tag { color:#f5c400; font-size:16px; }
+.title h1 { font-size:80px; color:#f5c400; margin-bottom:2px; }
+.scripts { font-size:34px; font-weight:700; color:#fff; margin-bottom:18px; letter-spacing:.01em; }
+.scripts span { color:#f5c400; margin:0 12px; font-weight:400; }
+.title .sub { font-size:28px; color:#fff; margin-bottom:22px; font-weight:600; }
+.title p { color:#e9dfc8; font-size:20px; max-width:1020px; }
+.title .meta { margin-top:34px; font-size:18px; color:#c9bd9f; line-height:1.7; }
+.bharat { display:inline-block; background:#f5c400; color:#111; font-weight:800; font-size:15px; padding:6px 14px; border-radius:6px; letter-spacing:.06em; margin-bottom:18px; }
+.chip { display:inline-block; background:#fff; border:1px solid #efd58f; border-radius:20px; padding:4px 12px; font-size:14px; margin:0 6px 6px 0; }
+</style></head><body>
+
+<!-- 1 TITLE -->
+<section class="s title">
+  <div class="bharat">BUILD FOR BHARAT</div>
+  <div class="tag">Scaler × Wispr Flow · Round 2</div>
+  <h1>Balamitra</h1>
+  <div class="scripts">बालमित्र<span>·</span>బాలమిత్ర<span>·</span>ಬಾಲಮಿತ್ರ</div>
+  <div class="sub">Understand every child. Know what to do next.</div>
+  <p>A voice-first co-pilot for the Anganwadi workers who look after Bharat's youngest children. She says one sentence in her own language, and Balamitra records the child's weight, meal and illness, shows the trend, and suggests one thing to try next, with a plain reason. It suggests. It never diagnoses.</p>
+  <div class="meta"><b style="color:#f5c400">Team Balamitra</b> · Alle Nithya Hasini and Sharan Tangalapally<br>
+  VNR Vignana Jyothi Institute of Engineering &amp; Technology, Hyderabad<br>
+  github.com/nithyahasinialle-rgb/Balamitra-SxW</div>
+</section>
+
+<!-- 2 PROBLEM -->
+<section class="s">
+  <div class="tag">Build for Bharat</div>
+  <h1>The Problem</h1>
+  <p class="lead">Across Bharat, the worker records far more than she can use, and the record rarely tells her what to do next</p>
+  <div class="cols c2">
+    <ul>
+      <li><b>Recording eats the day.</b> Workers keep 11 to 16 paper registers on top of national and state apps. In Tamil Nadu, the same height and weight go into more than one app.</li>
+      <li><b>It is a national problem.</b> Parliament has asked about the extra digital tasks on workers (Lok Sabha, July 2026). Unions of 1.10 lakh workers in Maharashtra went to the Bombay High Court over app glitches (Dec 2025). In Kerala, a data-entry failure disrupted rice supply to centres (Oct 2026).</li>
+      <li><b>Nothing connects the dots.</b> A weight dip after fever, a week of poor appetite and a child who tires in class sit as three separate entries.</li>
+      <li><b>Typing in English is the barrier.</b> Most workers studied up to Class 10 or 12, yet the forms expect fast typing in English or unfamiliar layouts.</li>
+    </ul>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card hl"><div class="big">~14 lakh</div><p>Anganwadi centres across every State and UT, serving 8.93 crore beneficiaries on Poshan Tracker (PIB, 2026).</p></div>
+      <div class="card hl"><div class="big">35.5%</div><p>of children under five are stunted, and 67.1% of children aged 6 to 59 months are anaemic (NFHS-5, 2019 to 21).</p></div>
+      <div class="quote">"There are nearly 150 children here. Keeping their records, height and weight is very difficult."<br><span class="muted small" style="font-style:normal">Anganwadi worker, Bachupally, during our field visit, 21 Sept 2026</span></div>
+    </div>
+  </div>
+  <div class="pg">2</div>
+</section>
+
+<!-- 3 USERS -->
+<section class="s">
+  <div class="tag">Users</div>
+  <h1>Who It Is For?</h1>
+  <p class="lead">Built for the Anganwadi worker and the people around her, in every State</p>
+  <table class="dense">
+    <tr><th style="width:17%">Group</th><th style="width:21%">How many, nationally</th><th style="width:37%">What they need</th><th>How they meet Balamitra</th></tr>
+    <tr><td><b>Anganwadi worker</b> (primary)</td><td>13.99 lakh posts</td><td>Say what she saw, see each child's story, get one suggestion, and stop re-typing. She knows every child well but should not need clinical training or English typing.</td><td>Daily voice notes, confirmed before saving. She can do, change or skip any suggestion.</td></tr>
+    <tr><td><b>Anganwadi helper</b></td><td>12.83 lakh posts</td><td>Know what children ate, who came and what was measured</td><td>Shares the centre and its daily records</td></tr>
+    <tr><td><b>ICDS supervisor</b></td><td>About 55,000 posts (2015)</td><td>A clean record and a follow-up list</td><td>Poshan-style CSV now, review queue planned</td></tr>
+    <tr><td><b>CDPO</b></td><td>About 9,000 posts (2015)</td><td>A view of the whole project area</td><td>Our entry point for every district pilot</td></tr>
+    <tr><td><b>Children 0 to 6</b></td><td>8.82 crore enrolled (Oct 2024)</td><td>Timely attention, the right activity, the right food</td><td>Through the worker. The screener covers 12 months to 6 years.</td></tr>
+    <tr><td><b>Parents</b></td><td>Families of these children</td><td>Simple advice for home and a clear reason for any referral</td><td>Through the worker, with lines she can say to parents</td></tr>
+  </table>
+  <div class="cols c2 mt">
+    <div class="card hl"><h2>Why the worker comes first</h2><p class="small">She already knows each child by name, habit and family. What she lacks is a way to join what she knows across visits. Balamitra gives her that memory and leaves the judgement with her.</p></div>
+    <div class="card"><h2>What changes for her</h2><p class="small">One spoken sentence replaces copying the same numbers into several registers. She sees each child's whole story in one place, gets one clear next step, and her monthly report is ready without re-typing.</p></div>
+  </div>
+  <div class="pg">3</div>
+</section>
+
+<!-- 4 SOLUTION -->
+<section class="s">
+  <div class="tag">Solution</div>
+  <h1>Our Solution</h1>
+  <p class="lead">One sentence becomes a record, a trend and a next step</p>
+  <div class="flow">
+    <div class="step"><b>1. Speak</b><span>The worker speaks in her own language</span></div><div class="arrow">→</div>
+    <div class="step"><b>2. Confirm</b><span>Child, weight, height, meal and illness are pulled out. She checks them with one tap.</span></div><div class="arrow">→</div>
+    <div class="step"><b>3. Understand</b><span>Growth status and the trend across visits, told as one story</span></div><div class="arrow">→</div>
+    <div class="step"><b>4. Act</b><span>One activity or meal to try, with a "Why this?" reason</span></div><div class="arrow">→</div>
+    <div class="step"><b>5. Report</b><span>Records flow into a Poshan-format export. No double entry.</span></div>
+  </div>
+  <div class="cols c2">
+    <div class="card">
+      <h2>Example: Chitti, age 2, after a fever</h2>
+      <p><b>She says:</b> "Chitti weight 11 kg, had fever."</p>
+      <p class="mt"><b>Balamitra shows:</b> her weight fell 0.4 kg (11.4 to 11.0 kg) after the fever, alongside low appetite and tiredness in class. It suggests energy-rich recovery meals and calm seated play for seven days.</p>
+    </div>
+    <div class="card">
+      <h2>A day at the centre</h2>
+      <table class="dense"><tr><th>Today</th><th>With Balamitra</th></tr>
+        <tr><td>Weight in one register, fever on another page</td><td>One sentence updates growth, nutrition and development</td></tr>
+        <tr><td>Same activity for every child</td><td>One activity per child, adapted for special needs</td></tr>
+        <tr><td>Re-type everything at month end</td><td>The report builds itself from what she said</td></tr></table>
+    </div>
+  </div>
+  <div class="pg">4</div>
+</section>
+
+<!-- 5 VOICE -->
+<section class="s">
+  <div class="tag">Build for Bharat</div>
+  <h1>Voice-First Design: What Runs Where</h1>
+  <p class="lead">Bharat speaks many languages, so the main task is done by speaking, not typing</p>
+  <table>
+    <tr><th style="width:14%">Language</th><th>What the worker says</th><th style="width:34%">What Balamitra extracts</th></tr>
+    <tr><td>Telugu</td><td>"రాజు బరువు 12.8 కిలోలు, అన్నం పప్పు తిన్నాడు, జ్వరం"</td><td>Raju · 12.8 kg · rice, dal · illness flagged</td></tr>
+    <tr><td>Hindi</td><td>"लक्ष्मी का वजन 11 किलो, खिचड़ी खाई, बुखार था"</td><td>Lakshmi · 11 kg · khichdi · illness flagged</td></tr>
+    <tr><td>Kannada</td><td>"ರಾಜು ತೂಕ 13 ಕೆಜಿ ಎತ್ತರ 80 ಸೆಂ.ಮೀ"</td><td>Raju · 13 kg · 80 cm</td></tr>
+    <tr><td>Marathi</td><td>"राजू चे वजन 12 किलो, भात डाळ खाल्ले"</td><td>Raju · 12 kg · rice, dal</td></tr>
+    <tr><td>English</td><td>"Raju weight 13.2 kg height 95 cm, ate rice dal and egg"</td><td>Raju · 13.2 kg · 95 cm · rice, dal, egg</td></tr>
+  </table>
+  <div class="cols c3 mt">
+    <div class="card"><h2>How the parser works</h2><p class="small">Live speech uses the browser's speech recognition. A rule-based parser reads numbers with range checks, meal words in each language, and child names even when misheard ("Rajoo", "Chiti"). The same sentence always gives the same result.</p></div>
+    <div class="card"><h2>Tested and in her hands</h2><p class="small">Every row above was re-tested on 28 Nov 2026, in any word order. She sees what was picked up and confirms with one tap before anything is saved. Typing works too.</p></div>
+    <div class="card hl"><h2>Next languages</h2><p class="small">Adding a language means adding words, not rebuilding the app. Next on the list:</p><p class="mt"><span class="chip">Odia</span><span class="chip">Bengali</span><span class="chip">Tamil</span><span class="chip">Gujarati</span><span class="chip">Malayalam</span></p></div>
+  </div>
+  <div class="pg">5</div>
+</section>
+
+<!-- 6 GROWTH -->
+<section class="s">
+  <div class="tag">How it thinks</div>
+  <h1>Growth Engine and Connect the Dots</h1>
+  <p class="lead">A screening signal for the worker to confirm, never a diagnosis</p>
+  <div class="cols c2">
+    <div class="card"><h2>The calculation in this build</h2><p class="small">Weight-for-age Z-score (WAZ) = (W minus M) ÷ SD, where M is the reference median for the child's age in whole years and SD is taken as 12% of M (4.2% for height). Full WHO LMS tables by sex are the next upgrade.</p>
+      <table class="dense mt"><tr><th>Band</th><th>WAZ</th><th>The app shows</th></tr>
+        <tr><td>SAM</td><td>below −3</td><td>Flagged for review and confirmation</td></tr>
+        <tr><td>MAM</td><td>−3 to −2</td><td>Flagged for review and confirmation</td></tr>
+        <tr><td>Normal</td><td>above −2</td><td>No concern from the number alone</td></tr></table></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card hl"><h2>Why the trend matters</h2><p class="small"><b>Chitti</b>, a 2-year-old girl, went from 11.4 kg to 11.0 kg after a 3-day fever. Against the girls' median (11.5 kg) her WAZ is −0.36, which looks fine on paper. But the 0.4 kg fall is past the 0.2 kg threshold, so Balamitra marks her trend as falling and links it to her low appetite and tiredness.</p></div>
+      <div class="card"><h2>Connect the Dots</h2><p class="small">Balamitra joins growth, meals, illness, attendance and classroom behaviour into one plain story per child. The worker sees the cause behind a number and can act the same day.</p></div>
+    </div>
+  </div>
+  <div class="pg">6</div>
+</section>
+
+<!-- 7 ACTIVITIES -->
+<section class="s">
+  <div class="tag">Inclusive by default</div>
+  <h1>Activities, Speech Screener and Decision Loop</h1>
+  <p class="lead">Every child gets an activity that fits them, including children with disabilities</p>
+  <div class="cols c3">
+    <div class="card"><h2>Activity routing</h2><p class="small">A child with a special-needs profile gets an activity made for it. Others get an age-appropriate one with its duration and focus. The demo centre has 15 sample children, including Shiva (speech and hearing), Radha (cerebral palsy support) and Mahesh (sensory needs).</p></div>
+    <div class="card"><h2>Speech screener</h2><p class="small">Five age bands from 12 months to 6 years, each with a milestone and a red flag, such as fewer than six words by 18 months. It says when to refer to RBSK or DEIC, what to do in the centre and what to tell parents. It is triage, not diagnosis.</p></div>
+    <div class="card"><h2>The decision loop</h2><p class="small">For each suggestion the worker picks do, change or skip, and the result is logged (done easily, needed help, lost interest). Next, those logs will shape later suggestions for each child.</p></div>
+  </div>
+  <div class="cols c3 mt">
+    <div class="card hl"><h2>Shiva, 4 · speech and hearing</h2><p class="small">Picture cards and touch cues. Soft food like mashed khichdi with ghee, dal soup and banana to help mouth movement.</p></div>
+    <div class="card hl"><h2>Radha, 4 · movement support</h2><p class="small">Seated sensory play and low-effort activities. Ragi porridge, moringa dal and egg for bone and muscle strength.</p></div>
+    <div class="card hl"><h2>Mahesh, 5 · sensory focus</h2><p class="small">Rhythm and touch games away from loud group noise. Calming snacks like roasted chana and til-gud laddu.</p></div>
+  </div>
+  <div class="pg">7</div>
+</section>
+
+<!-- 8 BUILD + ARCHITECTURE -->
+<section class="s">
+  <div class="tag">Build status</div>
+  <h1>What Works Today, and How It Runs</h1>
+  <p class="lead">One repository, one container, one command</p>
+  <div class="cols c2">
+    <div class="card">
+      <h2 class="ok">Features a worker can use now</h2>
+      <ul class="small">
+        <li class="small">Live voice input in five languages, plus typing and one-tap samples</li>
+        <li class="small">Growth status, trend and a "Connect the Dots" story for each child</li>
+        <li class="small">Activities adapted for speech, movement and sensory needs</li>
+        <li class="small">Speech-delay screener with RBSK and DEIC guidance</li>
+        <li class="small">Master Register, attendance and a 13-column Poshan-style CSV</li>
+        <li class="small">Sample children loaded, so every screen has data on first open</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card hl"><h2>How to run it</h2><p class="small">1. Clone github.com/nithyahasinialle-rgb/Balamitra-SxW<br>2. Run <b>docker compose up --build</b><br>3. Open http://localhost:3000 in Chrome or Edge<br>Checked on a clean clone on 28 Nov 2026. No keys or setup files needed.</p></div>
+      <div class="card"><h2>Stack</h2><p class="small">Node.js 20 on Alpine Linux with Express as the only runtime dependency. The web app and the API run from the same process on port 3000. Growth, parsing and screening rules are plain JavaScript that can be tested line by line.</p></div>
+    </div>
+  </div>
+  <div class="cols c3 mt">
+    <div class="card hl"><div class="big">5</div><p class="small">languages for live voice today</p></div>
+    <div class="card hl"><div class="big">15</div><p class="small">sample children, three with special-needs profiles</p></div>
+    <div class="card hl"><div class="big">1</div><p class="small">command to run the whole app</p></div>
+  </div>
+  <div class="pg">8</div>
+</section>
+
+<!-- 9 WHERE WE FIT -->
+<section class="s">
+  <div class="tag">Competition</div>
+  <h1>Why Existing Tools Are Not Enough, and Where We Fit</h1>
+  <p class="lead">Balamitra replaces Poshan Tracker data entry with a worker-first system that does far more</p>
+  <table class="dense">
+    <tr><th style="width:26%">Capability</th><th style="width:28%">Poshan Tracker today</th><th>Balamitra</th></tr>
+    <tr><td><b>Data entry</b></td><td>Forms, field by field</td><td>One spoken sentence in five Indian languages, confirmed with one tap</td></tr>
+    <tr><td><b>Growth monitoring</b></td><td>Stunting, wasting, SAM and MAM status</td><td>Status plus the trend across visits, with the likely cause linked</td></tr>
+    <tr><td><b>Per-child reasoning</b></td><td>Not in its public description</td><td>"Connect the Dots": growth, meals, illness and behaviour in one story</td></tr>
+    <tr><td><b>Next step for the worker</b></td><td>Not in its public description</td><td>One activity or meal suggestion per child, with a "Why this?" reason</td></tr>
+    <tr><td><b>Children with special needs</b></td><td>Not in its public description</td><td>Adapted activities and diets for speech, movement and sensory needs</td></tr>
+    <tr><td><b>Speech-delay screening</b></td><td>Not in its public description</td><td>Five age bands, red flags and RBSK or DEIC referral guidance</td></tr>
+    <tr><td><b>Worker feedback loop</b></td><td>Not in its public description</td><td>Do, change or skip, with the result logged for every suggestion</td></tr>
+    <tr><td><b>Reports for the State</b></td><td>Monthly entry</td><td>Built from daily voice records. The Poshan-format export keeps State reports flowing during the switch.</td></tr>
+  </table>
+  <p class="mt small">Other efforts solve one piece. The ICDS-CAS job aid raised home visits by about 8 points in Bihar and Madhya Pradesh, and Odisha's AI measurement pilot (April 2025) measures children from video. Balamitra brings recording, reasoning and action together, and can take in measurements from tools like these.</p>
+  <div class="cols c3 mt">
+    <div class="card hl"><h2>Speaks her language</h2><p class="small">Five Indian languages today, by voice, so a worker in Bihar and a worker in Karnataka use the same tool.</p></div>
+    <div class="card hl"><h2>Thinks about each child</h2><p class="small">It does not stop at a status. It explains what changed and gives one thing to try next.</p></div>
+    <div class="card hl"><h2>Fits the current system</h2><p class="small">The Poshan-format export means States can switch centre by centre without a reporting gap.</p></div>
+  </div>
+  <div class="pg">9</div>
+</section>
+
+<!-- 10 MARKET -->
+<section class="s">
+  <div class="tag">Build for Bharat</div>
+  <h1>Market, Pricing and Sustainability</h1>
+  <p class="lead">Sized from the ground up, centre by centre, across Bharat</p>
+  <table>
+    <tr><th style="width:9%">Level</th><th style="width:47%">Definition</th><th style="width:24%">Calculation</th><th>Annual value</th></tr>
+    <tr><td><b>TAM</b></td><td>Every Anganwadi centre in India (about 14 lakh)</td><td>14,00,000 × ₹600</td><td><b>₹84 crore</b></td></tr>
+    <tr><td><b>SAM</b></td><td>Centres in the 15 States and UTs whose main language Balamitra already speaks: the Hindi belt, Telangana, Andhra Pradesh, Karnataka and Maharashtra (8.97 lakh centres, 64% of India)</td><td>8,97,000 × ₹600</td><td><b>About ₹54 crore</b></td></tr>
+    <tr><td><b>SOM</b></td><td>CSR-funded pilots in two districts (about 2,000 centres)</td><td>2 × ₹15 to 25 lakh</td><td><b>About ₹40 lakh</b></td></tr>
+  </table>
+  <div class="cols c3 mt">
+    <div class="card hl"><div class="big">64%</div><p class="small">of India's centres are in States whose language we already support (PIB, Poshan Tracker data)</p></div>
+    <div class="card hl"><div class="big">8 crore+</div><p class="small">children supported by Saksham Anganwadi and Poshan 2.0 (Union Budget 2025-26)</p></div>
+    <div class="card hl"><div class="big">₹23,100 cr</div><p class="small">scheme allocation for 2026-27. This is context, not our market.</p></div>
+  </div>
+  <p class="mt small muted">₹600 per centre per year is our pricing assumption, to be tested with State WCD departments. Centre counts are operational centres registered on Poshan Tracker (PIB, 30 June 2023).</p>
+  <div class="pg">10</div>
+</section>
+
+<!-- 11 REVENUE -->
+<section class="s">
+  <div class="tag">Business model</div>
+  <h1>Revenue Model</h1>
+  <p class="lead">States license it, and CSR funds the first districts</p>
+  <table>
+    <tr><th>Payer</th><th>How they pay</th><th>Planned price</th><th>Status</th></tr>
+    <tr><td><b>State WCD departments</b></td><td>Yearly licence per Anganwadi centre</td><td>₹600 per centre per year</td><td>To be tested in pilot talks</td></tr>
+    <tr><td><b>CSR foundations and NGOs</b></td><td>Sponsor a district roll-out and worker training</td><td>₹15 to 25 lakh per district</td><td>Planned</td></tr>
+    <tr><td><b>Private preschools</b></td><td>Subscription for growth tracking and parent reports</td><td>₹999 per school per month</td><td>Planned, not in this build</td></tr>
+    <tr><td><b>Grants</b></td><td>Startup India Seed Fund, BIRAC, incubators</td><td>Not confirmed yet</td><td>To be checked</td></tr>
+  </table>
+  <div class="cols c2 mt">
+    <div class="card hl"><h2>Value to a State</h2><p class="small">If each worker saves 10 minutes a day, that is about 50 hours a year over 300 working days. Across 35,000 centres it adds up to roughly 17.5 lakh worker-hours a year. ₹600 per centre is under a third of the ₹2,000 per worker per year the Government already pays for Poshan Tracker connectivity (Rajya Sabha, 7 Feb 2024).</p></div>
+    <div class="card"><h2>Sustainability</h2><p class="small">The core has no per-use cloud cost, so support and training drive our costs, not usage. CSR funds district pilots and State licences fund scale. The 10-minute saving is an assumption the pilot has to measure. We are impact-first, and our case rests on States adopting it.</p></div>
+  </div>
+  <div class="pg">11</div>
+</section>
+
+<!-- 12 RISKS + DEPENDENCIES -->
+<section class="s">
+  <div class="tag">Risks</div>
+  <h1>Third-Party Dependencies and Risks</h1>
+  <p class="lead">Few dependencies, and none of them is needed to start the app</p>
+  <table class="dense">
+    <tr><th style="width:21%">Risk or dependency</th><th style="width:31%">Why it matters</th><th style="width:24%">What we do now</th><th>Before a pilot</th></tr>
+    <tr><td><b>Browser speech recognition</b> (free, no key)</td><td>Audio goes to the browser maker's cloud. Needs Chrome or Edge and internet. Accuracy in Indian languages is not yet measured.</td><td>Typing and samples keep the full flow working</td><td>Add Bhashini or on-device speech behind the same interface</td></tr>
+    <tr><td><b>Speech errors</b> in noisy centres</td><td>A wrong field erodes trust</td><td>She confirms every field before saving</td><td>Measure error rates on consented recordings, per language</td></tr>
+    <tr><td><b>Clinical overreach</b></td><td>Families may act on a label</td><td>Neutral wording and fixed rules. No AI model touches clinical numbers.</td><td>Paediatrician and speech therapist review all screening content</td></tr>
+    <tr><td><b>Growth reference accuracy</b></td><td>A wrong flag worries families</td><td>Flags are signals for the worker to confirm</td><td>Sex-specific WHO LMS tables before any real child is screened</td></tr>
+    <tr><td><b>Switching from Poshan Tracker</b></td><td>State reporting cannot pause</td><td>Poshan-format CSV export</td><td>Agree the data route with State WCD and NeGD</td></tr>
+    <tr><td><b>Open-source stack</b> (Express, Node 20, Docker)</td><td>Security updates and base image changes</td><td>Versions locked in package-lock.json</td><td>Pin the image to a fixed digest</td></tr>
+  </table>
+  <div class="cols c3 mt">
+    <div class="card hl"><h2>Works without speech</h2><p class="small">If the network or speech service fails, typing keeps every feature running.</p></div>
+    <div class="card hl"><h2>No AI on the numbers</h2><p class="small">Growth and referral rules are fixed code, so results can be checked and repeated.</p></div>
+    <div class="card hl"><h2>No lock-in</h2><p class="small">Open-source stack, one container, and a standard CSV that any State system can read.</p></div>
+  </div>
+  <div class="pg">12</div>
+</section>
+
+<!-- 13 RESPONSIBLE AI -->
+<section class="s">
+  <div class="tag">Trust</div>
+  <h1>Responsible AI, Privacy and Compliance</h1>
+  <p class="lead">It suggests and never diagnoses. The worker keeps the decision.</p>
+  <table class="dense">
+    <tr><th style="width:20%">Concern</th><th style="width:40%">Built today</th><th>Planned before a pilot</th></tr>
+    <tr><td><b>AI inventing clinical facts</b></td><td>Growth maths, thresholds, milestones and referral rules are fixed code. No language model touches clinical numbers.</td><td>An optional on-device model that only words explanations, never numbers</td></tr>
+    <tr><td><b>Mislabelling a child</b></td><td>Neutral wording ("review suggested", "screening recommended") and no diagnostic labels</td><td>Paediatrician and speech-language pathologist review of all screening content</td></tr>
+    <tr><td><b>Worker losing control</b></td><td>Every field confirmed. Do, change or skip. "Why this?" on every suggestion. Decisions logged.</td><td>Supervisor review queue for referral flags</td></tr>
+    <tr><td><b>Data protection</b></td><td>Sample data only. The export shows just the last four Aadhaar digits.</td><td>Encryption, role-based access, audit log, retention policy, consent notice in the local language, breach process</td></tr>
+    <tr><td><b>Leaving people out</b></td><td>Voice first, large text, high contrast, five languages</td><td>Audio prompts for workers who read less, and more Indian languages</td></tr>
+  </table>
+  <div class="card hl mt"><p class="small"><b>Legal basis.</b> India's DPDP Rules were notified on 14 Nov 2025, and the core duties, including those on children's data, apply from 14 May 2027. Children's data needs verifiable parental consent, with some exemptions for health, education and childcare settings. We do not assume an Anganwadi is covered by them. Our plan is for the State WCD department to be the data fiduciary and Balamitra its processor under contract, confirmed by a lawyer before any real data is used.</p></div>
+  <div class="pg">13</div>
+</section>
+
+<!-- 14 GTM -->
+<section class="s">
+  <div class="tag">Build for Bharat</div>
+  <h1>Go-to-Market and 90-Day Plan</h1>
+  <p class="lead">One centre, one district, five language States, then all of Bharat</p>
+  <div class="flow">
+    <div class="step"><b>1. District pilot</b><span>Days 1 to 90. 20 to 25 centres through the District CDPO, starting near our field site in Medchal-Malkajgiri.</span></div><div class="arrow">→</div>
+    <div class="step"><b>2. Two districts</b><span>CSR-funded roll-out in two States with different languages, about 2,000 centres, with worker training.</span></div><div class="arrow">→</div>
+    <div class="step"><b>3. Language States</b><span>State licences where we already speak the language: 8.97 lakh centres in 15 States and UTs.</span></div><div class="arrow">→</div>
+    <div class="step"><b>4. All of Bharat</b><span>New languages added as word lists, and a voice layer that feeds Poshan Tracker nationally.</span></div>
+  </div>
+  <table class="dense">
+    <tr><th style="width:24%">What the pilot must prove</th><th style="width:38%">Measure</th><th>How</th></tr>
+    <tr><td><b>Does voice save time?</b></td><td>Minutes per day on records, against each centre's baseline</td><td>Stopwatch study in pilot and comparison centres. Target: half the daily recording time.</td></tr>
+    <tr><td><b>Is it accurate?</b></td><td>Speech error rate and field accuracy, per language</td><td>Consented recordings checked against a human transcript</td></tr>
+    <tr><td><b>Is it usable?</b></td><td>Usability score, share of suggestions done, changed or skipped</td><td>Worker survey and in-app logs</td></tr>
+    <tr><td><b>Is screening safe?</b></td><td>Agreement of referral flags with ANM or DEIC judgement</td><td>Blinded review of flagged children</td></tr>
+  </table>
+  <p class="mt small muted">Early signal: in a beta test of an earlier prototype, a worker said it "felt like using WhatsApp" (team field notes, one centre, not a sample). If a target is missed, we will say so.</p>
+  <div class="pg">14</div>
+</section>
+
+<!-- 15 TEAM + REFERENCES -->
+<section class="s">
+  <div class="tag">Team</div>
+  <h1>Team, Links and Sources</h1>
+  <div class="cols c2" style="gap:18px">
+    <div class="card"><h2>Team Balamitra</h2><p class="small">Alle Nithya Hasini and Sharan Tangalapally, VNR Vignana Jyothi Institute of Engineering &amp; Technology, Hyderabad. We built Balamitra after visiting an Anganwadi centre in Bachupally on 21 Sept 2026 and watching one worker manage about 150 children, their charts and their registers. Every feature answers a task she does today.</p></div>
+    <div class="card hl"><h2>Links</h2><p class="small"><b>Code:</b> github.com/nithyahasinialle-rgb/Balamitra-SxW<br><b>Run:</b> docker compose up --build, then open http://localhost:3000 in Chrome or Edge<br><b>Demo video:</b> linked in the submission form</p></div>
+  </div>
+  <div class="cols c3 refs mt" style="gap:16px">
+    <ol>
+      <li>NFHS-5 (2019 to 21), India report</li>
+      <li>PIB, Poshan Tracker release, 8 July 2026</li>
+      <li>PIB, Anganwadis on Poshan Tracker by State, 28 July 2023</li>
+      <li>IANS on the July 2026 PIB release; ThePrint, Aug 2026</li>
+      <li>Lok Sabha Unstarred Q. 1121, MoWCD, 24 July 2026</li>
+      <li>Lok Sabha replies on Anganwadi centres, 2023 and March 2025</li>
+    </ol>
+    <ol start="7">
+      <li>MoWCD reply on workers and helpers (PIB)</li>
+      <li>Lok Sabha reply on supervisor and CDPO posts, 31 July 2015</li>
+      <li>Lok Sabha replies on children 0 to 6, 2024 and 2025</li>
+      <li>Union Budget 2025-26; Budget 2026-27 press reports</li>
+      <li>Rajya Sabha reply on worker connectivity, 7 Feb 2024</li>
+      <li>DPDP Rules, notified 14 Nov 2025</li>
+    </ol>
+    <ol start="13">
+      <li>WHO Child Growth Standards, field tables</li>
+      <li>ICDS-CAS evaluation, Bihar and Madhya Pradesh</li>
+      <li>PTI and Odisha press on the AI measurement pilot, Apr 2025</li>
+      <li>The Hindu, Bombay High Court petition, 10 Dec 2025</li>
+      <li>OnManorama, Wayanad supply disruption, 6 Oct 2026</li>
+      <li>Team field visit, Bachupally centre, 21 Sept 2026</li>
+    </ol>
+  </div>
+  <p class="small muted mt">Prices (₹600 per centre per year, ₹999 per preschool per month, ₹15 to 25 lakh per district) are our planning figures, to be tested in the pilot.</p>
+  <div class="pg">15</div>
+</section>
+
+</body></html>

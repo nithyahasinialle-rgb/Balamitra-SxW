@@ -35,19 +35,27 @@ const FILE = process.env.DATA_FILE;
 const KEYS = ["children", "growthObservations", "nutritionObservations", "developmentObservations", "attendanceMap", "workerFeedbackLogs",
   "mothers", "distributions", "homeVisits", "healthEvents", "referrals", "visualObservations", "visualImages", "preschoolAttendance",
   "classroomActivities", "stockReceipts", "audit", "ops"];
-let timer = null;
+let timer = null, dirty = null;
+function flush() {
+  if (!FILE || !dirty) return;
+  clearTimeout(timer);
+  const db = dirty; dirty = null;
+  try {
+    fs.mkdirSync(require("path").dirname(FILE), { recursive: true });
+    const out = {}; KEYS.forEach((k) => (out[k] = db[k]));
+    fs.writeFileSync(FILE + ".tmp", JSON.stringify(out));
+    fs.renameSync(FILE + ".tmp", FILE);
+  } catch (e) { console.warn("persist failed:", e.message); }
+}
 function persist(db) {
   if (!FILE) return;
+  dirty = db;
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    try {
-      fs.mkdirSync(require("path").dirname(FILE), { recursive: true });
-      const out = {}; KEYS.forEach((k) => (out[k] = db[k]));
-      fs.writeFileSync(FILE + ".tmp", JSON.stringify(out));
-      fs.renameSync(FILE + ".tmp", FILE);
-    } catch (e) { console.warn("persist failed:", e.message); }
-  }, 300);
+  timer = setTimeout(flush, 300);
 }
+// Do not lose the last 300 ms of records when the container is stopped or restarted.
+if (FILE) ["SIGTERM", "SIGINT"].forEach((sig) => process.on(sig, () => { flush(); process.exit(0); }));
+process.on("exit", flush);
 function restore(db) {
   if (!FILE || !fs.existsSync(FILE)) return false;
   try {
