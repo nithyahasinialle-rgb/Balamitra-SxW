@@ -1,0 +1,439 @@
+/**
+ * Voice-to-action: VOICE -> UNDERSTANDING -> ACTION -> CONFIRMATION -> EXECUTION.
+ *
+ * "Voice" here means TEXT. Wispr Flow (or any dictation tool, or the keyboard) types into the command box.
+ * Balamitra then understands the sentence with a transparent rule-based engine (English, Hindi, Telugu).
+ * There is no language model in this path, so it works offline and with `docker compose up` and no keys.
+ *
+ * Safety design:
+ *  - parse() never writes. It returns a preview, validation errors/warnings and anything still needed.
+ *  - execute() re-parses the same text on the server, applies the user's explicit choices and re-validates,
+ *    then calls the same functions the forms use. So voice and forms cannot drift apart.
+ *  - Permissions are checked first, so a teacher's command can never touch maternal records.
+ *  - Duplicates are blocked unless the user chose to replace. Every write is audited with via="voice".
+ */
+const express = require("express");
+const { need, can } = require("./auth");
+const { istDate, addDays, daysBetween } = require("./clock");
+const { programme } = require("./config/programme");
+const { CHILD_NAME_ALIASES, levenshtein } = require("./voiceParser");
+const { audit } = require("./store");
+const maternal = require("./maternal");
+const records = require("./records");
+const { buildTasks } = require("./registers");
+
+// ---------- number normalisation ----------
+const DIGITS = { "०": "0", "१": "1", "२": "2", "३": "3", "४": "4", "५": "5", "६": "6", "७": "7", "८": "8", "९": "9", "౦": "0", "౧": "1", "౨": "2", "౩": "3", "౪": "4", "౫": "5", "౬": "6", "౭": "7", "౮": "8", "౯": "9" };
+const EN_UNITS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const EN_TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+// Small Hindi/Telugu word lists. Dictation tools normally emit digits, so this is only a fallback.
+const IN_WORDS = {
+  एक: 1, दो: 2, तीन: 3, चार: 4, पांच: 5, पाँच: 5, छह: 6, छः: 6, सात: 7, आठ: 8, नौ: 9, दस: 10, बीस: 20, बाईस: 22, चौबीस: 24, पच्चीस: 25, तीस: 30,
+  ఒకటి: 1, రెండు: 2, మూడు: 3, నాలుగు: 4, ఐదు: 5, ఆరు: 6, ఏడు: 7, ఎనిమిది: 8, తొమ్మిది: 9, పది: 10, ఇరవై: 20, "ఇరవై రెండు": 22, "ఇరవై నాలుగు": 24, "ఇరవై ఐదు": 25, ముప్పై: 30
+};
+
+function normalise(raw) {
+  let s = String(raw || "").replace(/[०-९౦-౯]/g, (d) => DIGITS[d]).toLowerCase();
+  s = s.replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim();
+  for (const w of Object.keys(IN_WORDS).sort((a, b) => b.length - a.length)) s = s.split(w).join(String(IN_WORDS[w]));
+  const t = s.split(" "), out = [];
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i].replace(/[.,;!?]+$/, "");
+    if (EN_TENS[w] !== undefined) {
+      const nx = (t[i + 1] || "").replace(/[.,;!?]+$/, "");
+      if (EN_UNITS[nx] !== undefined && EN_UNITS[nx] > 0 && EN_UNITS[nx] < 10) { out.push(String(EN_TENS[w] + EN_UNITS[nx])); i++; } else out.push(String(EN_TENS[w]));
+    } else if (EN_UNITS[w] !== undefined) out.push(String(EN_UNITS[w]));
+    else out.push(t[i]);
+  }
+  return out.join(" ").replace(/(\d+)\s*(?:point|dot|दशमलव|పాయింట్)\s*(\d+)/g, "$1.$2");
+}
+
+// ---------- keyword bank (EN / HI / TE) ----------
+const K = {
+  preg: /pregnan|expectant|garbhi|गर्भवती|गर्भवति|गर्भिणी|గర్భిణి|గర్భిణీ|గర్భిణు|గర్భవతి/,
+  lact: /lactat|breast ?feeding mother|nursing mother|स्तनपान|బాలింత|పాలిచ్చే/,
+  reg: /\b(register|enrol+|enroll|add)\b|पंजीकरण|पंजीकृत|दर्ज कर|నమోదు|రిజిస్టర్ చేయ/,
+  nutrition: /nutrition|meal|\beggs?\b|\bmilk\b|\bthr\b|take[- ]home|ration|food|distribut|served|serve\b|पोषण|भोजन|खाना|अंडा|दूध|राशन|वितरण|పోషక|ఆహారం|భోజనం|గుడ్డు|పాలు|పంపిణీ/,
+  attendance: /attendance|present\b|हाज़िरी|हाजिरी|उपस्थिति|హాజరు/,
+  absent: /absent|missing|didn'?t come|did not come|not present|अनुपस्थित|गैर ?हाज़िर|गैरहाजिर|नहीं आ|గైర్హాజర|రాలేదు/,
+  visit: /home ?visit|visited|\bvisit\b|गृह भेंट|घर गई|घर गया|भेंट|ఇంటి సందర్శన|సందర్శన|ఇంటికి వెళ్ళ/,
+  counsel: /counsel|परामर्श|काउंसलिंग|కౌన్సెలింగ్|సలహా/,
+  weight: /weigh|weight|वजन|वज़न|బరువు/,
+  height: /height|ऊंचाई|ऊँचाई|ఎత్తు/,
+  activity: /activit|rhyme|story|song|drawing|painting|clay|counting|puzzle|dance|storytelling|गतिविधि|कहानी|कविता|గతి విధి|కార్యకలాపం|కథ|పాట/,
+  find: /^(?:find|search|show me|where is|look up|खोज|ढूंढ|వెతుకు|చూపించు)\b/,
+  query: /\b(show|list|which|who|how many|find|display)\b|दिखाओ|कौन|कितने|చూపించు|ఎవరు|ఎంత మంది/,
+  missingGrowth: /(missing|without|no|pending|overdue|not (?:been )?(?:measured|weighed)|yet to be)[^.]{0,30}(growth|weight|measure)|(growth|weight|measure)[^.]{0,30}(missing|pending|overdue|not (?:recorded|done))|माप.{0,10}(बाकी|नहीं)|కొలత.{0,10}(లేదు|మిగిలి)/,
+  report: /(monthly )?report|रिपोर्ट|నివేదిక/,
+  tasks: /what (?:should|do) i do|today'?s (?:tasks?|work|to-?do)|\btasks?\b|to-?do|my day|आज (?:का|के) (?:काम|कार्य)|ఈ రోజు పనులు|నేటి పనులు/,
+  nav: /^(?:open|go to|goto|show|take me to|switch to|खोल|ఓపెన్|తెరువ)\b|\b(खोलो|తెరువు|తెరవండి)\b/
+};
+const NAV_TARGETS = [
+  [/mothers?|pregnan\w*|maternal|माताएं|माताओं|తల్లులు|గర్భిణ/, "mothers"], [/registers?|रजिस्टर|రిజిస్టర్/, "registers"], [/children|child list|बच्चे|పిల్లలు/, "children"],
+  [/pre-?school|class ?room|प्री-?स्कूल|ప్రీస్కూల్/, "preschool"], [/insights?|summary|अंतर्दृष्टि|అంతర్దృష్టి/, "insights"], [/observe|observation|image|photo|निरीक्षण|పరిశీలన/, "observe"], [/today|home\b|आज|ఈ రోజు/, "today"]
+];
+
+const PERM = {
+  REGISTER_PREGNANCY: "maternal:write", DISTRIBUTION: "distribution:write", HOME_VISIT: "homevisit:write", RECORD_GROWTH: "growth:write",
+  QUERY_MISSING_GROWTH: "growth:read", PRESCHOOL_ATTENDANCE: "attendance:write", CLASSROOM_ACTIVITY: "activity:write", NAV: "voice:command",
+  NAV_REPORT: "voice:command", NAV_TASKS: "voice:command", FIND_PERSON: "voice:command", OBSERVATION: "voice:command"
+};
+const LABEL = {
+  REGISTER_PREGNANCY: "Register a pregnant beneficiary", DISTRIBUTION: "Record nutrition distribution", HOME_VISIT: "Record a home visit", RECORD_GROWTH: "Record growth measurement",
+  QUERY_MISSING_GROWTH: "Find children with growth measurement pending", PRESCHOOL_ATTENDANCE: "Record pre-school attendance", CLASSROOM_ACTIVITY: "Record a classroom activity",
+  NAV: "Open a screen", NAV_REPORT: "Open the monthly report", NAV_TASKS: "Show today's tasks", FIND_PERSON: "Find a beneficiary", OBSERVATION: "Record an observation", UNKNOWN: "Not understood"
+};
+const MODULE = { REGISTER_PREGNANCY: "Maternal", DISTRIBUTION: "Nutrition", HOME_VISIT: "Home visits", RECORD_GROWTH: "Growth", QUERY_MISSING_GROWTH: "Growth", PRESCHOOL_ATTENDANCE: "Pre-school", CLASSROOM_ACTIVITY: "Pre-school" };
+const READ_ONLY = new Set(["NAV", "NAV_REPORT", "NAV_TASKS", "FIND_PERSON", "QUERY_MISSING_GROWTH", "OBSERVATION", "UNKNOWN"]);
+
+// ---------- people matching ----------
+const hasLatin = (s) => /[a-z]/.test(s);
+function people(db, user, today) {
+  const out = [];
+  const teacher = !can(user, "children:read:all");
+  for (const c of db.children) {
+    if (teacher && c.ageCategory !== "CHILD_3_6Y") continue;
+    if (c.ageCategory === "ABOVE_6Y") continue;
+    out.push({ kind: "CHILD", id: c.id, name: c.name, aliases: (CHILD_NAME_ALIASES[c.id] || []).concat([c.name.toLowerCase()]), child: c });
+  }
+  if (!teacher && can(user, "maternal:read")) {
+    for (const m of db.mothers) out.push({ kind: "MOTHER", id: m.id, name: m.name, aliases: [m.name.toLowerCase(), ...(m.aliases || [])], mother: m });
+  }
+  return out;
+}
+function findPeople(list, text) {
+  const tokens = text.split(/[\s,.;:!?()]+/).filter(Boolean);
+  const hits = [];
+  for (const p of list) {
+    let ok = false;
+    for (const alias of p.aliases) {
+      const first = alias.split(" ")[0];
+      if (!hasLatin(first)) { if (text.includes(first)) { ok = true; break; } continue; }
+      if (tokens.some((t) => t === first || (first.length >= 5 && t.length >= 4 && levenshtein(t, first) <= 1) || (t.length > first.length && t.startsWith(first) && /[^a-z]/.test(t.slice(first.length, first.length + 1) || " ")))) { ok = true; break; }
+    }
+    if (ok) hits.push(p);
+  }
+  return hits;
+}
+const brief = (p) => ({ kind: p.kind, id: p.id, name: p.name, detail: p.kind === "CHILD" ? `${p.child.ageLabel}, child` : "mother" });
+
+// ---------- small extractors ----------
+const num = (s) => (s == null ? null : Number(s));
+function rangeFrom(t) {
+  const U = "(month|months|mo|m|महीने|महीन|నెలల|నెలలు|నెల|year|years|yr|yrs|y|साल|वर्ष|సంవత్సరాల|సంవత్సరం|ఏళ్ళ|ఏళ్ల)";
+  const m = t.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}?[a-z]*\\s*(?:to|and|-|–|se|से|నుండి|నుంచి|మధ్య)\\s*(\\d+(?:\\.\\d+)?)\\s*${U}`));
+  if (!m) return null;
+  const yearish = (u) => /^(y|yr|yrs|year|years|साल|वर्ष|సంవత్సరాల|సంవత్సరం|ఏళ్ళ|ఏళ్ల)$/.test(u || "");
+  const u2 = m[4], u1 = m[2] || m[4];
+  const a = Number(m[1]) * (yearish(u1) ? 12 : 1), b = Number(m[3]) * (yearish(u2) ? 12 : 1);
+  return a < b ? { minM: a, maxM: b } : { minM: b, maxM: a };
+}
+function followUp(t, today) {
+  const iso = t.match(/follow[- ]?up[^0-9]{0,15}(\d{4}-\d{2}-\d{2})/); if (iso) return iso[1];
+  const m = t.match(/follow[- ]?up[^0-9]{0,20}(\d+)\s*(day|days|week|weeks|दिन|हफ्ते|సప్తాహ|రోజులు|రోజుల|వారాల|వారాలు)/) || t.match(/(\d+)\s*(day|days|week|weeks|दिन|हफ्ते|రోజులు|వారాలు)[^.]{0,20}follow[- ]?up/);
+  if (!m) return null;
+  const n = Number(m[1]); const weeks = /week|हफ्ते|వార/.test(m[2]);
+  return addDays(today, weeks ? n * 7 : n);
+}
+const TOPIC_WORDS = [[/breast ?feed|स्तनपान|తల్లిపాలు/, "Breastfeeding"], [/nutrition|diet|पोषण|ఆహారం|పోషక/, "Nutrition"], [/anaemia|anemia|iron|रक्ताल्पता|రక్తహీనత/, "Anaemia"], [/hygiene|handwash|स्वच्छता|పరిశుభ్ర/, "Hygiene"], [/immunis|immuniz|vaccin|टीका|టీకా/, "Immunisation"]];
+
+function groupFrom(t) {
+  if (K.lact.test(t)) return "LACTATING";
+  if (K.preg.test(t)) return "PREGNANT";
+  if (/take[- ]?home|\bthr\b|toddler|6 ?(?:months?|m)\b[^.]{0,12}3 ?(?:years?|y)|0-?3|under 3|टीएचआर|టీహెచ్ఆర్/.test(t)) return "CHILD_6M_3Y";
+  if (/pre-?school|3 ?(?:to|-) ?6|children|kids|बच्चे|बच्चों|పిల్లలు|పిల్లల/.test(t)) return "CHILD_3_6Y";
+  return null;
+}
+function itemsFrom(t) {
+  const out = [];
+  if (/\beggs?\b|अंडा|గుడ్డు/.test(t)) out.push("EGG");
+  if (/\bmilk\b|दूध|పాలు/.test(t)) out.push("MILK");
+  if (/\bmeal\b|hot|cooked|भोजन|खाना|భోజనం|అన్నం/.test(t)) out.push("HOT_MEAL");
+  if (/\bthr\b|take[- ]?home|ration|राशन|టీహెచ్ఆర్/.test(t)) out.push("THR");
+  return out;
+}
+
+// ---------- classification ----------
+function classify(t) {
+  const noAbs = t.replace(new RegExp(K.absent.source, "g"), " "); // absent words must not look like attendance words
+  if (K.report.test(t) && K.nav.test(t) || /^(?:monthly )?report$|monthly report|मासिक रिपोर्ट|నెలవారీ నివేదిక/.test(t)) return "NAV_REPORT";
+  if (K.tasks.test(t) && !K.nutrition.test(t.replace(/today/g, ""))) return "NAV_TASKS";
+  if (K.query.test(t) && K.missingGrowth.test(t)) return "QUERY_MISSING_GROWTH";
+  if (K.nav.test(t) && NAV_TARGETS.some(([re]) => re.test(t)) && !/\d/.test(t) && !K.visit.test(t) && !(K.reg.test(t) && K.preg.test(t) && !/\bregisters\b/.test(t))) return "NAV";
+  if (K.find.test(t) && !K.visit.test(t)) return "FIND_PERSON";
+  if (K.visit.test(t)) return "HOME_VISIT";
+  if (K.preg.test(t) && K.reg.test(t) && !K.nutrition.test(t.replace(/\bregister\b/g, ""))) return "REGISTER_PREGNANCY";
+  if (K.nutrition.test(t) && !K.attendance.test(noAbs) && !K.weight.test(t)) return "DISTRIBUTION";
+  if (K.attendance.test(noAbs)) return "PRESCHOOL_ATTENDANCE";
+  if (K.activity.test(t)) return "CLASSROOM_ACTIVITY";
+  if (K.weight.test(t) || /\d+(?:\.\d+)?\s*(?:kg|kgs|kilo|किलो|కిలో|కేజీ)/.test(t)) return "RECORD_GROWTH";
+  if (/observ|noticed|saw|देखा|निरीक्षण|గమనించ|పరిశీల/.test(t)) return "OBSERVATION";
+  return "UNKNOWN";
+}
+
+// ---------- parse ----------
+function blank(intent, text) {
+  return { ok: true, intent, label: LABEL[intent], module: MODULE[intent] || null, text, entities: {}, validation: { errors: [], warnings: [] }, needsInput: [], preview: null, updates: [], readOnly: READ_ONLY.has(intent), result: null, canExecute: false, plan: null };
+}
+
+function parse(ctx, user, rawText, choices = {}) {
+  const { db } = ctx;
+  const today = istDate();
+  const text = normalise(rawText);
+  const intent = classify(text);
+  const out = blank(intent, rawText);
+  out.normalised = text;
+  const err = (m) => out.validation.errors.push(m);
+  const warn = (m) => out.validation.warnings.push(m);
+  if (!text) { out.ok = false; err("Nothing to understand yet. Type or dictate a command."); return out; }
+  const perm = PERM[intent];
+  if (perm && !can(user, perm)) {
+    out.ok = false; out.denied = true;
+    err(`Your role (${user.roleLabel}) cannot do this: "${LABEL[intent]}". Ask the Anganwadi Worker, or use the screens available to you.`);
+    return out;
+  }
+  const list = people(db, user, today);
+
+  if (intent === "UNKNOWN") {
+    out.ok = false; err("I did not understand that. Nothing was changed.");
+    out.suggestions = suggestions(user); return out;
+  }
+  if (intent === "NAV_REPORT") { out.result = { navigate: { tab: can(user, "report:all") ? "registers" : "preschool", report: true } }; out.preview = { summary: "Open the monthly report" }; out.canExecute = true; return out; }
+  if (intent === "NAV_TASKS") { out.result = { tasks: buildTasks(ctx, user, today) }; out.preview = { summary: "Today's tasks" }; out.canExecute = true; return out; }
+  if (intent === "NAV") {
+    const allowed = can(user, "children:read:all") ? null : ["preschool", "registers", "today", "children"];
+    const hit = NAV_TARGETS.find(([re, tab]) => re.test(text) && (!allowed || allowed.includes(tab)));
+    if (!hit) { out.ok = false; err("That screen is not available for your role."); return out; }
+    out.result = { navigate: { tab: hit[1] } }; out.preview = { summary: `Open ${hit[1]}` }; out.canExecute = true; return out;
+  }
+  if (intent === "FIND_PERSON") {
+    const hits = findPeople(list, text);
+    out.result = { people: hits.map(brief) }; out.preview = { summary: hits.length ? `${hits.length} match${hits.length > 1 ? "es" : ""}` : "No one found with that name" }; out.canExecute = true; return out;
+  }
+  if (intent === "OBSERVATION") {
+    out.result = { navigate: { tab: "observe", prefill: rawText } }; out.preview = { summary: "Open Observe with your words filled in. Nothing is saved yet." }; out.canExecute = true; return out;
+  }
+
+  if (intent === "QUERY_MISSING_GROWTH") {
+    const r = rangeFrom(text) || { minM: 0, maxM: 72 };
+    const cutoff = addDays(today, -programme.growthIntervalDays);
+    const rows = db.children.filter((c) => c.ageCategory !== "ABOVE_6Y" && c.ageMonths >= r.minM && c.ageMonths < r.maxM).filter((c) => {
+      const g = db.growthObservations.filter((x) => x.childId === c.id).sort((a, b) => b.timestampEpochMs - a.timestampEpochMs)[0];
+      return !g || new Date(g.timestampEpochMs).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) < cutoff;
+    }).map((c) => ({ id: c.id, name: c.name, age: c.ageLabel, category: c.ageCategoryLabel }));
+    out.entities = { ageFromMonths: r.minM, ageToMonths: r.maxM };
+    out.result = { title: `Children aged ${r.minM} to ${r.maxM} months with no growth measurement in ${programme.growthIntervalDays} days`, rows, count: rows.length };
+    out.preview = { summary: `${rows.length} found` }; out.canExecute = true; return out;
+  }
+
+  // ----- writing intents -----
+  if (intent === "REGISTER_PREGNANCY") {
+    const nm = rawText.match(/(?:named|called|name is|name|नाम|పేరు)\s*[:\-]?\s*([\p{L}][\p{L}\p{M} ]{1,30}?)(?=\s*(?:,|\.|aged|age|from|village|due|expected|edd|उम्र|వయస్సు|$))/iu) ||
+      rawText.match(/register(?:ed)?\s+(?:a\s+)?(?:new\s+)?(?:pregnant\s+(?:woman|lady|mother|beneficiary)\s+)?([\p{L}][\p{L}\p{M}]{1,20})(?:\s+(?:as|who|aged|age|from))/iu) ||
+      rawText.match(/(?:pregnant\s+(?:woman|lady|mother|beneficiary)\s+)([\p{L}][\p{L}\p{M}]{1,20})/iu);
+    const stop = /^(a|the|new|pregnant|woman|lady|mother|beneficiary|as)$/i;
+    const name = nm && !stop.test(nm[1].trim()) ? nm[1].trim().replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : (choices.name || "");
+    const age = (text.match(/(?:aged?|उम्र|వయస్సు)\s*(\d{2})\b/) || text.match(/\b(\d{2})\s*(?:years?|yrs?|साल|वर्ष|ఏళ్ళ|ఏళ్ల|సంవత్సరాల)/) || [])[1];
+    const village = (rawText.match(/(?:from|in|village)\s+([\p{L}][\p{L}\p{M} ]{2,25}?)(?:\s+village)?(?=[,.]|\s+(?:due|expected|aged|age)|$)/iu) || [])[1];
+    let edd = (text.match(/(?:due|edd|expected)[^0-9]{0,15}(\d{4}-\d{2}-\d{2})/) || [])[1] || null;
+    const inM = text.match(/(?:due|expected|delivery)[^0-9]{0,12}in\s+(\d+)\s*(months?|weeks?)/);
+    if (!edd && inM) edd = addDays(today, Number(inM[1]) * (/week/.test(inM[2]) ? 7 : 30));
+    const contact = (text.match(/\b(\d{10})\b/) || [])[1];
+    if (choices.name) out.entities.name = choices.name;
+    out.entities = { name, age: age ? Number(age) : null, village: village || choices.village || "", edd, contact: contact || "" };
+    if (!name) { out.needsInput.push({ key: "name", type: "text", label: "Mother's name", required: true }); err("I could not hear the woman's name."); }
+    if (!age) warn("Age was not given. The record will be marked incomplete.");
+    if (!edd) warn("Expected delivery date was not given. It can be added later.");
+    out.plan = { call: "registerMother", args: { name, age: out.entities.age, village: out.entities.village, edd, contact: contact || "" } };
+    out.preview = { summary: `Register ${name || "…"} as a pregnant beneficiary`, lines: [["Name", name || "-"], ["Age", age || "not given"], ["Village", out.entities.village || "not given"], ["Expected delivery", edd || "not given"]] };
+    out.updates = ["pregnancy register", "nutrition distribution list", "home-visit schedule", "monthly report"];
+    if (name) {
+      const dup = db.mothers.find((m) => maternal.norm(m.name) === maternal.norm(name) && m.pregnancies.some((p) => !p.closedOn));
+      if (dup) err(`${dup.name} already has an open pregnancy registration. Nothing was added.`);
+    }
+    out.canExecute = !out.validation.errors.length && !!name;
+    return out;
+  }
+
+  if (intent === "DISTRIBUTION") {
+    const group = choices.group || groupFrom(text);
+    if (!group) { out.needsInput.push({ key: "group", type: "pickOne", label: "Which group?", required: true, options: Object.keys(programme.distribution).map((g) => ({ value: g, label: programme.distribution[g].label })) }); err("Which group was this for?"); out.plan = null; return out; }
+    const members = maternal.groupMembers(db, group, today);
+    const abs = text.match(/(\d+)\s*(?:were\s+|are\s+)?(?:absent|missing|not (?:present|available|come)|अनुपस्थित|गैर ?हाज़िर|గైర్హాజర)/) || text.match(new RegExp(`${K.absent.source}\\D{0,8}(\\d+)`));
+    let absent = abs ? Number(abs[1] || abs[2]) : 0;
+    let rest = abs ? text.replace(abs[0], " ") : text;
+    const sv = rest.match(/(?:to|served|gave|given|fed|दिया|ఇచ్చాను|ఇచ్చాం)\s+(\d+)/) || rest.match(/(\d+)\s*(?:were\s+)?(?:served|received|given|present|को|మందికి)/) || rest.match(/(\d+)/);
+    let served = sv ? Number(sv[1]) : null;
+    if (served === null) { out.needsInput.push({ key: "served", type: "number", label: "How many were served?", required: true }); if (choices.served != null) served = Number(choices.served); else err("I did not hear how many were served."); }
+    const items = itemsFrom(text); const allowed = programme.distribution[group].items;
+    const useItems = items.filter((i) => allowed.includes(i));
+    if (items.length && !useItems.length) warn(`That item is not part of the ${programme.distribution[group].label} entitlement here. Using the standard items instead.`);
+    // names in the sentence who were absent, if the counts match the register exactly
+    const named = findPeople(list.filter((p) => members.some((m) => m.id === p.id)), text);
+    let per = null;
+    if (Array.isArray(choices.givenIds)) {
+      per = members.map((m) => ({ id: m.id, status: choices.givenIds.includes(m.id) ? "GIVEN" : "ABSENT" }));
+      served = per.filter((p) => p.status === "GIVEN").length; absent = per.length - served;
+    } else if (served != null && served + absent === members.length && named.length && named.length === absent) {
+      per = members.map((m) => ({ id: m.id, status: named.some((n) => n.id === m.id) ? "ABSENT" : "GIVEN" }));
+    }
+    out.entities = { group, groupLabel: programme.distribution[group].label, served, absent, items: useItems.length ? useItems : allowed, registered: members.length, mode: per ? "PER_BENEFICIARY" : "HEADCOUNT_ONLY" };
+    if (served != null && !per) {
+      if (served + absent !== members.length) warn(`You said ${served + absent} but ${members.length} are registered in this group. It will be saved as a headcount only. Tick names below to keep each person's history.`);
+      out.needsInput.push({ key: "givenIds", type: "pickMembers", optional: true, label: "Optional: tick who received it, to update each person's history", options: members.map((m) => ({ value: m.id, label: m.name })) });
+    }
+    const dupe = db.distributions.find((d) => d.date === today && d.group === group && !d.superseded);
+    if (dupe && !choices.replace) { out.needsInput.push({ key: "replace", type: "confirm", required: true, label: `A ${programme.distribution[group].label} distribution is already recorded for today (${dupe.served} served). Replace it?` }); err("Already recorded today. Choose Replace to overwrite it, or cancel."); }
+    out.plan = { call: "recordDistribution", args: { group, served, absent, items: out.entities.items, perBeneficiary: per || undefined, replace: !!choices.replace } };
+    out.preview = { summary: `${programme.distribution[group].label}: ${served ?? "?"} served, ${absent} absent`, lines: [["Group", programme.distribution[group].label], ["Items", out.entities.items.map((i) => ({ HOT_MEAL: "Hot cooked meal", EGG: "Egg", MILK: "Milk", THR: "Take-home ration" }[i] || i)).join(", ")], ["Served", served ?? "?"], ["Absent", absent], ["Entry", per ? "named (beneficiary history updated)" : "headcount only"]] };
+    out.updates = ["distribution register", "food stock", per ? "beneficiary history" : null, per && group.startsWith("CHILD") ? "attendance" : null, "monthly report"].filter(Boolean);
+    out.members = members.length;
+    out.canExecute = !out.validation.errors.length && served != null;
+    return out;
+  }
+
+  if (intent === "PRESCHOOL_ATTENDANCE") {
+    const members = records.preschoolMembers(db); const total = members.length;
+    const pm = text.match(/(\d+)\s*(?:children\s*)?(?:were\s+)?present|present\s*[:\-]?\s*(\d+)|(?:with|total)\s+(\d+)|(\d+)\s*(?:बच्चे|बच्चों|పిల్లలు|మంది)?\s*(?:(?<!अनु)उपस्थित|मौजूद|(?<!గైర్)హాజరు)/);
+    const allPresent = /all (?:the )?(?:children )?(?:are |were )?present|everyone|అందరూ|सब (?:बच्चे )?(?:उपस्थित|मौजूद)/.test(text);
+    let present = allPresent ? total : pm ? Number(pm[1] || pm[2] || pm[3] || pm[4]) : null;
+    const absentNames = findPeople(list.filter((p) => p.kind === "CHILD" && members.some((m) => m.id === p.id)), text);
+    let absentIds = Array.isArray(choices.absentIds) ? choices.absentIds : absentNames.length && K.absent.test(text) ? absentNames.map((n) => n.id) : [];
+    if (present == null && absentIds.length) present = total - absentIds.length;
+    if (present == null) { out.needsInput.push({ key: "present", type: "number", label: "How many were present?", required: true }); err("I did not hear how many children were present."); out.canExecute = false; return out; }
+    if (present > total) err(`You said ${present} present but only ${total} children are registered in the pre-school group.`);
+    const need_ = total - present;
+    if (!out.validation.errors.length && need_ > 0 && absentIds.length !== need_) {
+      out.needsInput.push({ key: "absentIds", type: "pickMembers", required: true, count: need_, label: `Tick the ${need_} absent ${need_ === 1 ? "child" : "children"} (attendance is stored per child)`, options: members.map((m) => ({ value: m.id, label: m.name })) });
+      err(`Tick exactly ${need_} absent ${need_ === 1 ? "child" : "children"} to complete attendance.`);
+    }
+    const presentIds = members.filter((m) => !absentIds.includes(m.id)).map((m) => m.id);
+    const done = db.preschoolAttendance[today] && db.preschoolAttendance[today]._locked;
+    if (done && !choices.replace) { out.needsInput.push({ key: "replace", type: "confirm", required: true, label: "Attendance is already completed for today. Replace it?" }); err("Already completed today."); }
+    out.entities = { present, total, absent: Math.max(0, total - present), absentNames: members.filter((m) => absentIds.includes(m.id)).map((m) => m.name) };
+    out.plan = { call: "recordPreschoolAttendance", args: { presentIds, replace: !!choices.replace } };
+    out.preview = { summary: `Pre-school attendance: ${present} of ${total} present`, lines: [["Present", present], ["Absent", out.entities.absentNames.join(", ") || "none"]] };
+    out.updates = ["pre-school attendance register", "live attendance register", "monthly report"];
+    out.canExecute = !out.validation.errors.length;
+    return out;
+  }
+
+  if (intent === "CLASSROOM_ACTIVITY") {
+    const t = (rawText.match(/activity\s*(?:was|:|-)?\s*([^,.]{3,60})/i) || [])[1] || (text.match(/rhyme|story|song|drawing|painting|clay|counting|puzzle|dance|storytelling/) || [])[0] || "";
+    const title = (choices.title || t).trim().replace(/^\w/, (c) => c.toUpperCase());
+    const domain = /rhyme|story|song|storytelling/.test(text) ? "COMMUNICATION" : /draw|paint|clay|dance|ball/.test(text) ? "MOTOR" : /sharing|circle|group/.test(text) ? "SOCIAL_EMOTIONAL" : "COGNITIVE";
+    const part = (text.match(/(\d+)\s*children/) || [])[1];
+    out.entities = { title, domain, participants: part ? Number(part) : null };
+    if (!title) { out.needsInput.push({ key: "title", type: "text", label: "What was the activity?", required: true }); err("What was the activity?"); }
+    out.plan = { call: "recordClassroomActivity", args: { title, domain, participants: part ? Number(part) : undefined, allowDuplicate: !!choices.allowDuplicate } };
+    out.preview = { summary: `Classroom activity: ${title || "…"}`, lines: [["Activity", title || "-"], ["Learning area", domain.replace(/_/g, " ").toLowerCase()], ["Children", part || "from today's attendance"]] };
+    out.updates = ["pre-school activity register", "monthly report"];
+    const dup = title && db.classroomActivities.find((a) => a.date === today && a.title.toLowerCase() === title.toLowerCase());
+    if (dup && !choices.allowDuplicate) { out.needsInput.push({ key: "allowDuplicate", type: "confirm", required: true, label: "This activity is already recorded today. Add it again?" }); err("Already recorded today."); }
+    out.canExecute = !out.validation.errors.length;
+    return out;
+  }
+
+  if (intent === "RECORD_GROWTH") {
+    const wm = text.match(/(\d+(?:\.\d+)?)\s*(?:kg|kgs|kilo|kilos|kilograms?|किलो|కిలో|కేజీ|కిలోలు)/) || text.match(/(?:weight|वजन|वज़न|బరువు)\D{0,12}(\d+(?:\.\d+)?)/);
+    const hm = text.match(/(\d+(?:\.\d+)?)\s*(?:cm|centimet\w+|सेमी|సెం\.?మీ)/) || text.match(/(?:height|ऊंचाई|ఎత్తు)\D{0,12}(\d+(?:\.\d+)?)/);
+    const kids = list.filter((p) => p.kind === "CHILD");
+    let hits = findPeople(kids, text);
+    if (choices.childId) hits = kids.filter((k) => k.id === choices.childId);
+    const w = wm ? Number(wm[1]) : null, h = hm ? Number(hm[1]) : null;
+    out.entities = { weightKg: w, heightCm: h };
+    if (hits.length > 1) { out.needsInput.push({ key: "childId", type: "pickOne", required: true, label: "Which child?", options: hits.map((p) => ({ value: p.id, label: `${p.name} (${p.child.ageLabel})` })) }); err("More than one child matches. Choose one."); return out; }
+    if (!hits.length) { out.needsInput.push({ key: "childId", type: "pickOne", required: true, label: "Which child?", options: kids.map((p) => ({ value: p.id, label: `${p.name} (${p.child.ageLabel})` })) }); err("I could not match a child's name."); return out; }
+    const child = hits[0].child;
+    out.entities.child = { id: child.id, name: child.name, ageLabel: child.ageLabel, category: child.ageCategoryLabel };
+    if (w == null && h == null) { err("I did not hear a weight or height."); return out; }
+    const chk = records.checkMeasurement(db, child, w, h, today);
+    chk.errors.forEach(err); chk.warnings.forEach(warn);
+    out.plan = { call: "recordGrowth", args: { childId: child.id, weightKg: w, heightCm: h } };
+    out.preview = { summary: `${child.name} (${child.ageLabel}): ${w != null ? w + " kg" : ""}${w != null && h != null ? ", " : ""}${h != null ? h + " cm" : ""}`, lines: [["Child", `${child.name}, ${child.ageLabel}`], ["Weight", w != null ? w + " kg" : "-"], ["Height", h != null ? h + " cm" : "-"]] };
+    out.updates = ["child profile", "growth history", "growth monitoring register", "monthly report"];
+    out.canExecute = !out.validation.errors.length;
+    return out;
+  }
+
+  if (intent === "HOME_VISIT") {
+    let hits = findPeople(list, text);
+    let chosen = null;
+    if (choices.who) { const [k, id] = String(choices.who).split(":"); chosen = hits.find((h) => h.kind === k && h.id === id) || list.find((p) => p.kind === k && p.id === id) || null; }
+    if (!chosen && hits.length) chosen = hits.find((h) => h.kind === "MOTHER") || hits[0];
+    if (hits.length > 1) out.needsInput.push({ key: "who", type: "pickOne", label: "More than one match. Who was visited?", default: chosen ? `${chosen.kind}:${chosen.id}` : null, options: hits.map((p) => ({ value: `${p.kind}:${p.id}`, label: `${p.name} (${brief(p).detail})` })) });
+    if (!chosen) { out.needsInput.push({ key: "who", type: "pickOne", required: true, label: "Who was visited?", options: list.map((p) => ({ value: `${p.kind}:${p.id}`, label: `${p.name} (${brief(p).detail})` })) }); err("I could not match a name."); return out; }
+    const counselling = K.counsel.test(text);
+    const topics = TOPIC_WORDS.filter(([re]) => re.test(text)).map(([, n]) => n);
+    const fu = followUp(text, today);
+    out.entities = { who: { kind: chosen.kind, id: chosen.id, name: chosen.name }, counselling, topics, followUpDate: fu };
+    out.plan = { call: "recordHomeVisit", args: { beneficiaryType: chosen.kind, beneficiaryId: chosen.id, counselling, topics, followUpDate: fu || undefined, concerns: choices.concerns || "" } };
+    out.preview = { summary: `Home visit: ${chosen.name}${counselling ? ", counselling given" : ""}`, lines: [["Visited", `${chosen.name} (${brief(chosen).detail})`], ["Counselling", counselling ? "yes" : "no"], ["Topics", topics.join(", ") || "-"], ["Follow-up", fu || "none"]] };
+    out.updates = ["home visit register", "beneficiary record", fu ? "follow-up reminders" : null, "monthly report"].filter(Boolean);
+    const dup = db.homeVisits.find((v) => v.beneficiaryId === chosen.id && v.date === today);
+    if (dup && !choices.allowSecond) { out.needsInput.push({ key: "allowSecond", type: "confirm", required: true, label: "A visit for this person is already recorded today. Add another?" }); err("Already recorded today."); }
+    out.plan.args.allowSecond = !!choices.allowSecond;
+    out.canExecute = !out.validation.errors.length;
+    return out;
+  }
+  out.ok = false; err("I did not understand that."); return out;
+}
+
+// ---------- execute ----------
+function run(ctx, user, plan, via) {
+  const a = plan.args;
+  switch (plan.call) {
+    case "registerMother": return maternal.registerMother(ctx, user, a, via);
+    case "recordDistribution": return maternal.recordDistribution(ctx, user, a, via);
+    case "recordHomeVisit": return maternal.recordHomeVisit(ctx, user, a, via);
+    case "recordGrowth": return records.recordGrowth(ctx, user, a, via);
+    case "recordPreschoolAttendance": return records.recordPreschoolAttendance(ctx, user, a, via);
+    case "recordClassroomActivity": return records.recordClassroomActivity(ctx, user, a, via);
+    default: return { error: "Unknown action.", status: 400 };
+  }
+}
+
+function execute(ctx, user, { text, choices = {}, clientOp = null }) {
+  const { db } = ctx;
+  if (clientOp && db.ops[clientOp]) return { status: 200, body: { ...db.ops[clientOp], replayed: true } };
+  const p = parse(ctx, user, text, choices);
+  if (p.denied) return { status: 403, body: { ok: false, error: p.validation.errors[0], code: "FORBIDDEN" } };
+  if (!p.canExecute) return { status: 422, body: { ok: false, error: p.validation.errors[0] || "Needs more information.", parsed: p } };
+  if (p.readOnly || !p.plan) return { status: 200, body: { ok: true, readOnly: true, result: p.result, parsed: p } };
+  const r = run(ctx, user, p.plan, { via: "voice", clientOp });
+  if (r.error) return { status: r.status || 400, body: { ok: false, error: r.error, code: r.code, parsed: p } };
+  audit(db, user, "VOICE_COMMAND", "command", p.intent, `"${String(text).slice(0, 140)}" -> ${p.preview ? p.preview.summary : p.intent}`, { via: "voice", clientOp });
+  const body = { ok: true, intent: p.intent, label: p.label, summary: p.preview.summary, updated: r.updated || p.updates, warnings: r.warnings || [], stockWarnings: r.stockWarnings || [], result: r };
+  if (clientOp) db.ops[clientOp] = body;
+  return { status: 200, body };
+}
+
+function suggestions(user) {
+  if (!can(user, "children:read:all")) return ["Complete preschool attendance with 22 present", "Record classroom activity rhymes, 20 children", "Open registers", "What should I do today"];
+  return [
+    "Register pregnant woman Swathi, age 24, due in 6 months",
+    "Distributed nutrition to 24 pregnant women, 2 absent",
+    "Record weight 8.4 kg for Chitti",
+    "Home visit to Rekha, counselling on nutrition, follow up in 7 days",
+    "Show children aged 6 months to 3 years with missing growth",
+    "Complete preschool attendance with 22 present",
+    "What should I do today"
+  ];
+}
+
+function mount(app, ctx) {
+  const r = express.Router();
+  r.get("/commands/suggestions", need("voice:command"), (req, res) => res.json({ suggestions: suggestions(req.user) }));
+  r.post("/commands/parse", need("voice:command"), (req, res) => {
+    const text = String((req.body || {}).text || "").slice(0, 600);
+    res.json(parse(ctx, req.user, text, (req.body || {}).choices || {}));
+  });
+  r.post("/commands/execute", need("voice:command"), (req, res) => {
+    const b = req.body || {};
+    const out = execute(ctx, req.user, { text: String(b.text || "").slice(0, 600), choices: b.choices || {}, clientOp: req.clientOp || null });
+    res.status(out.status).json(out.body);
+  });
+  app.use("/api", r);
+}
+
+module.exports = { mount, parse, execute, normalise, classify, suggestions, rangeFrom, findPeople };

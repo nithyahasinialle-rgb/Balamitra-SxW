@@ -7,26 +7,74 @@ const { evaluateTrajectory, getTrajectorySummary, computeWhoZScoreProxy } = requ
 const { connectTheDots, getWhatChangedSummary } = require("./src/connectDotsEngine");
 const { ageMilestones, getReferralGuidance } = require("./src/speechGuidelines");
 const { parseVoiceObservation } = require("./src/voiceParser");
+const auth = require("./src/auth");
+const { attach, restore, persist, audit } = require("./src/store");
+const { istNow, istDate } = require("./src/clock");
+const { migrateLegacyAge, refreshChild } = require("./src/ageClass");
+const finaleSeed = require("./src/seedFinale");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 // In-memory runtime store seeded from SeedData (demo only: new records reset on restart)
-const db = {
-  children: JSON.parse(JSON.stringify(seed.children)),
-  growthObservations: JSON.parse(JSON.stringify(seed.growthObservations)),
-  nutritionObservations: JSON.parse(JSON.stringify(seed.nutritionObservations)),
-  developmentObservations: JSON.parse(JSON.stringify(seed.developmentObservations)),
-  attendanceMap: {},
-  workerFeedbackLogs: []
-};
+const db = {};
+const ctx = { db };
 
-seed.children.forEach((c, idx) => {
-  db.attendanceMap[c.id] = idx !== 5 && idx !== 13; // 13/15 present by default
+/** Load the original sample data and the finale sample data. Used at start-up and by the worker's "reset demo data". */
+function initDb() {
+  const today = istDate();
+  const extra = finaleSeed.build(today);
+  Object.assign(db, {
+    children: JSON.parse(JSON.stringify(seed.children)).concat(extra.children),
+    growthObservations: JSON.parse(JSON.stringify(seed.growthObservations)).concat(extra.growth),
+    nutritionObservations: JSON.parse(JSON.stringify(seed.nutritionObservations)),
+    developmentObservations: JSON.parse(JSON.stringify(seed.developmentObservations)),
+    attendanceMap: {},
+    workerFeedbackLogs: []
+  });
+  attach(db);
+  db.mothers = extra.mothers; db.distributions = extra.distributions; db.homeVisits = extra.homeVisits;
+  db.healthEvents = extra.healthEvents; db.stockReceipts = extra.stockReceipts;
+  db.children.forEach((c, idx) => { db.attendanceMap[c.id] = idx !== 5 && idx !== 13; });
+}
+initDb();
+const restored = restore(db);
+
+/** Age is always computed from the date of birth. Legacy records that only had a typed age get an estimated DOB (flagged). */
+function refreshAges() {
+  const now = istNow();
+  db.children.forEach((c) => { migrateLegacyAge(c, now); refreshChild(c, now); });
+}
+refreshAges();
+
+app.use("/api", (req, res, next) => { req.clientOp = String(req.headers["x-client-op"] || "").slice(0, 80) || null; refreshAges(); next(); });
+app.use("/api", auth.authenticate);
+
+app.post("/api/auth/login", (req, res) => {
+  const out = auth.login((req.body || {}).username, (req.body || {}).password);
+  if (!out) return res.status(401).json({ error: "Wrong user ID or password." });
+  audit(db, out.user, "LOGIN", "session", out.user.id, "Signed in", { via: "password" });
+  res.json(out);
 });
+app.post("/api/auth/demo-login", (req, res) => {
+  const out = auth.quickLogin((req.body || {}).role);
+  if (!out) return res.status(403).json({ error: "One-tap demo sign-in is switched off. Use your user ID and password." });
+  audit(db, out.user, "LOGIN", "session", out.user.id, "Signed in (demo quick login)", { via: "demo" });
+  res.json(out);
+});
+app.get("/api/auth/options", (req, res) => res.json({ quickLogin: auth.quickEnabled, demoUsers: auth.quickEnabled ? auth.demoUsers : [] }));
+app.get("/api/auth/me", (req, res) => { const u = auth.userFromReq(req); u ? res.json({ user: u }) : res.status(401).json({ error: "Please sign in.", code: "AUTH_REQUIRED" }); });
+app.post("/api/auth/logout", (req, res) => { auth.logout(req); res.json({ ok: true }); });
+
+const isTeacher = (req) => !auth.can(req.user, "children:read:all");
+const TEACHER_HIDDEN = ["growthHistory", "nutritionHistory", "whoMetrics", "multiDayNutrition", "connectDots", "whatChanged", "aadhaarLast4", "fatherName", "motherName", "motherId", "enrollmentId", "latestWeightKg", "latestHeightCm", "trajectoryStatus", "trajectorySummary", "baselineNotes", "adaptiveDietPlan"];
+function projectChild(c, req) {
+  if (!isTeacher(req)) return c;
+  const o = { ...c }; TEACHER_HIDDEN.forEach((k) => delete o[k]); return o;
+}
 
 function enrichChild(child, lang = "en") {
   const growths = db.growthObservations
@@ -46,7 +94,7 @@ function enrichChild(child, lang = "en") {
     ? getTrajectorySummary(latestG.weightKg, prevG?.weightKg ?? null, lang)
     : "";
   const whoMetrics = latestG
-    ? computeWhoZScoreProxy(child.ageYears, latestG.weightKg, latestG.heightCm)
+    ? computeWhoZScoreProxy(child.ageYears, latestG.weightKg, latestG.heightCm, child.ageMonths)
     : { waz: 0, haz: 0, category: "Normal" };
 
   // Multi-Day Nutrition Intelligence (5-Day Strip + DDS Score)
@@ -116,23 +164,30 @@ app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
     app: "Balamitra Anganwadi Co-Pilot",
-    mode: "100% On-Device Edge Ready",
+    mode: "Local server with in-memory sample data" + (process.env.DATA_FILE ? " (saved to DATA_FILE)" : ""),
+    persistence: process.env.DATA_FILE ? "file" : "memory",
+    quickLogin: auth.quickEnabled,
+    programme: require("./src/config/programme").programme.state,
     bhashiniKeyStatus: process.env.BHASHINI_API_KEY ? "configured" : "key not set"
   });
 });
 
 app.get("/api/state", (req, res) => {
   const lang = ["en", "te", "hi", "kn", "mr"].includes(req.query.lang) ? req.query.lang : "en";
-  const enrichedChildren = db.children.map((c) => enrichChild(c, lang));
+  let visible = db.children.filter((c) => c.ageCategory !== "ABOVE_6Y" || !isTeacher(req));
+  if (isTeacher(req)) visible = db.children.filter((c) => c.ageCategory === "CHILD_3_6Y");
+  const enrichedChildren = visible.map((c) => projectChild(enrichChild(c, lang), req));
+  const attendanceMap = {}; visible.forEach((c) => (attendanceMap[c.id] = db.attendanceMap[c.id]));
   res.json({
+    user: req.user,
     children: enrichedChildren,
-    attendanceMap: db.attendanceMap,
+    attendanceMap,
     speechMilestones: ageMilestones,
-    workerFeedbackLogs: db.workerFeedbackLogs.slice(-10)
+    workerFeedbackLogs: isTeacher(req) ? [] : db.workerFeedbackLogs.slice(-10)
   });
 });
 
-app.post("/api/voice/parse", (req, res) => {
+app.post("/api/voice/parse", auth.need("children:write"), (req, res) => {
   const { spokenText } = req.body || {};
   if (!spokenText || !spokenText.trim()) {
     return res.status(400).json({ error: "No voice transcript provided." });
@@ -141,7 +196,7 @@ app.post("/api/voice/parse", (req, res) => {
   res.json({ parsed });
 });
 
-app.post("/api/observations", (req, res) => {
+app.post("/api/observations", auth.need("children:write"), (req, res) => {
   const { childId, name, ageYears, weightKg, heightCm, mealDetails, observationText, rawSpeech, hadIllness, needsFollowUp, domain } = req.body || {};
   const now = Date.now();
   let targetChild = db.children.find((c) => c.id === childId);
@@ -210,8 +265,8 @@ app.post("/api/observations", (req, res) => {
   res.json({ ok: true, childId: targetChild.id, childName: targetChild.name });
 });
 
-app.post("/api/children", (req, res) => {
-  const { name, ageYears, gender, fatherName, motherName, villageWard, weightKg, heightCm, notes } = req.body || {};
+app.post("/api/children", auth.need("children:write"), (req, res) => {
+  const { name, ageYears, dob, gender, fatherName, motherName, villageWard, weightKg, heightCm, notes } = req.body || {};
   if (!name || !name.trim()) {
     return res.status(400).json({ error: "Child name is required." });
   }
@@ -221,6 +276,7 @@ app.post("/api/children", (req, res) => {
     id: `child_${name.toLowerCase().replace(/[^a-z]/g, "")}_${suffix}`,
     name: name.trim(),
     ageYears: Number(ageYears) || 3,
+    dob: dob || undefined,
     gender: gender === "F" ? "F" : "M",
     preferredLanguage: "te",
     baselineNotes: notes || "Newly enrolled at Bachupally Anganwadi Centre.",
@@ -234,8 +290,15 @@ app.post("/api/children", (req, res) => {
     specialNeedsTitle: null,
     adaptiveDietPlan: null
   };
+  if (dob) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob > istDate() || Number.isNaN(new Date(dob + "T12:00:00").getTime())) return res.status(400).json({ error: "Date of birth must be a real date that is not in the future." });
+  }
+  migrateLegacyAge(newChild, istNow()); refreshChild(newChild, istNow());
+  if (newChild.ageCategory === "ABOVE_6Y") return res.status(400).json({ error: "This child is older than the Anganwadi age range (6 years). Please check the date of birth." });
   db.children.unshift(newChild);
   db.attendanceMap[newChild.id] = true;
+  audit(db, req.user, "CHILD_REGISTER", "child", newChild.id, `Registered ${newChild.name} (${newChild.ageLabel}, ${newChild.ageCategoryLabel})${newChild.dobEstimated ? ", date of birth estimated" : ""}`, { via: "form", clientOp: req.clientOp });
+  persist(db);
 
   if (weightKg) {
     db.growthObservations.push({
@@ -248,21 +311,23 @@ app.post("/api/children", (req, res) => {
     });
   }
 
-  res.json({ ok: true, child: newChild });
+  res.json({ ok: true, child: newChild, ageCategory: newChild.ageCategory, ageLabel: newChild.ageLabel, dobEstimated: !!newChild.dobEstimated });
 });
 
-app.post("/api/attendance/toggle", (req, res) => {
+app.post("/api/attendance/toggle", auth.need("attendance:write"), (req, res) => {
   const { childId } = req.body || {};
+  const tgt = db.children.find((c) => c.id === childId);
+  if (tgt && isTeacher(req) && tgt.ageCategory !== "CHILD_3_6Y") return res.status(403).json({ error: "Your role cannot change this child's attendance.", code: "FORBIDDEN" });
   if (childId && childId in db.attendanceMap) {
     db.attendanceMap[childId] = !db.attendanceMap[childId];
   }
+  persist(db);
   res.json({ attendanceMap: db.attendanceMap });
 });
 
-app.post("/api/attendance/mark-all", (req, res) => {
-  Object.keys(db.attendanceMap).forEach((id) => {
-    db.attendanceMap[id] = true;
-  });
+app.post("/api/attendance/mark-all", auth.need("attendance:write"), (req, res) => {
+  db.children.forEach((c) => { if (!isTeacher(req) || c.ageCategory === "CHILD_3_6Y") db.attendanceMap[c.id] = true; });
+  persist(db);
   res.json({ attendanceMap: db.attendanceMap });
 });
 
@@ -278,9 +343,11 @@ app.post("/api/activity-feedback", (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/reobserve", (req, res) => {
+app.post("/api/reobserve", auth.need("learning:write", "children:write"), (req, res) => {
   const { childId, activityTitle, outcome, notes } = req.body || {};
   if (!childId) return res.status(400).json({ error: "Missing childId" });
+  const rc = db.children.find((c) => c.id === childId);
+  if (rc && isTeacher(req) && rc.ageCategory !== "CHILD_3_6Y") return res.status(403).json({ error: "Your role cannot record for this child.", code: "FORBIDDEN" });
   const now = Date.now();
   const outcomeLabel =
     outcome === "COMPLETED_EASILY"
@@ -300,22 +367,38 @@ app.post("/api/reobserve", (req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/api/poshan-csv", (req, res) => {
+app.get("/api/poshan-csv", auth.need("csv:export"), (req, res) => {
   const header = "Beneficiary_ID,Child_Name,Age_Months,Gender,Father_Name,Mother_Name,Aadhaar_Last4,Weight_Kg,Height_Cm,Growth_Category,THR_Given,Meal_Provided,Sync_Status";
-  const rows = db.children.map((c) => {
+  const rows = db.children.filter((c) => c.ageCategory !== "ABOVE_6Y").map((c) => {
     const latestG = db.growthObservations
       .filter((g) => g.childId === c.id)
       .sort((a, b) => b.timestampEpochMs - a.timestampEpochMs)[0];
     const w = latestG ? latestG.weightKg : 12.5;
     const h = latestG && latestG.heightCm ? latestG.heightCm : 92.0;
-    const who = computeWhoZScoreProxy(c.ageYears, w, h);
-    const thr = c.ageYears < 3 ? "Yes" : "No";
-    const hcm = c.ageYears >= 3 ? "Yes" : "No";
-    return `${c.enrollmentId},"${c.name}",${c.ageYears * 12},${c.gender === "F" ? "Female" : "Male"},"${c.fatherName}","${c.motherName}",${c.aadhaarLast4},${w},${h},${who.category},${thr},${hcm},Verified`;
+    const who = computeWhoZScoreProxy(c.ageYears, w, h, c.ageMonths);
+    const thr = c.ageCategory === "CHILD_6M_3Y" ? "Yes" : "No";
+    const hcm = c.ageCategory === "CHILD_3_6Y" ? "Yes" : "No";
+    return `${c.enrollmentId},"${c.name}",${c.ageMonths},${c.gender === "F" ? "Female" : "Male"},"${c.fatherName}","${c.motherName}",${c.aadhaarLast4},${w},${h},${who.category},${thr},${hcm},Verified`;
   });
   res.type("text/csv").send([header, ...rows].join("\n"));
 });
 
-app.listen(PORT, () => {
+app.post("/api/admin/reset", auth.need("admin:reset"), (req, res) => {
+  initDb(); refreshAges(); persist(db);
+  audit(db, req.user, "RESET_DEMO_DATA", "system", "db", "Sample data reloaded");
+  res.json({ ok: true });
+});
+
+require("./src/maternal").mount(app, ctx);
+require("./src/records").mount(app, ctx);
+require("./src/visual").mount(app, ctx);
+require("./src/registers").mount(app, ctx);
+require("./src/commands").mount(app, ctx);
+
+app.use("/api", (req, res) => res.status(404).json({ error: "Unknown API route." }));
+
+if (require.main === module) app.listen(PORT, () => {
   console.log(`Balamitra Anganwadi Co-Pilot running on http://localhost:${PORT}`);
 });
+
+module.exports = { app, db, ctx, initDb, refreshAges };

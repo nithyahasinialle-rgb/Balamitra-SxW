@@ -324,6 +324,8 @@ async function fetchState() {
   ]);
   const data = await stateRes.json();
   appState.children = data.children;
+  appState.user = data.user || null;
+  if (window.BM && data.user) { BM.user = data.user; BM.fromCacheState = stateRes.headers.get("x-from-cache") === "1"; }
   appState.attendanceMap = data.attendanceMap;
   appState.speechMilestones = data.speechMilestones;
   appState.health = await healthRes.json();
@@ -334,10 +336,8 @@ function updateHeaderAndNav() {
   document.getElementById("ui-app-title").textContent = t("appTitle");
   document.getElementById("ui-center-sub").textContent = t("centerSub");
   document.getElementById("ui-worker-name").textContent = appState.workerName || t("workerChip");
-  document.getElementById("nav-today").textContent = t("navToday");
-  document.getElementById("nav-observe").textContent = t("navObserve");
-  document.getElementById("nav-children").textContent = t("navChildren");
-  document.getElementById("nav-insights").textContent = t("navInsights");
+  const setNav = (id, key) => { const e = document.getElementById(id); if (e) e.textContent = t(key); };
+  setNav("nav-today", "navToday"); setNav("nav-observe", "navObserve"); setNav("nav-children", "navChildren"); setNav("nav-insights", "navInsights");
 
   document.body.classList.remove("scale-lg", "scale-xl");
   if (appState.fontScale === 1) document.body.classList.add("scale-lg");
@@ -441,7 +441,7 @@ function renderTodayTab() {
         <div style="flex:1;">
           <div class="row-center" style="flex-wrap:wrap;gap:5px;">
             <strong style="font-size:14px;">${c.name}</strong>
-            <span class="badge badge-gray">${c.ageYears}y • ${c.gender}</span>
+            <span class="badge badge-gray">${c.ageLabel || c.ageYears + "y"} • ${c.gender}</span>
             ${c.whoMetrics?.category !== "Normal" ? `<span class="badge badge-red">${c.whoMetrics.category}</span>` : ""}
           </div>
           ${c.specialNeedsTitle ? `<div style="margin-top:3px;"><span class="badge badge-gold">${c.specialNeedsTitle}</span></div>` : ""}
@@ -784,8 +784,8 @@ function renderChildrenTab() {
         <div style="flex:1;">
           <div class="row-center" style="flex-wrap:wrap;gap:5px;">
             <strong style="font-size:14.5px;">${c.name}</strong>
-            <span class="badge badge-gray">${c.ageYears}y • ${c.gender}</span>
-            ${c.ageYears < 3 ? `<span class="badge badge-blue">THR</span>` : `<span class="badge badge-green">HCM</span>`}
+            <span class="badge badge-gray">${c.ageLabel || c.ageYears + "y"} • ${c.gender}</span>
+            ${c.ageCategory === "CHILD_0_6M" ? `<span class="badge badge-gray">Breastfeeding age</span>` : c.ageYears < 3 ? `<span class="badge badge-blue">THR</span>` : `<span class="badge badge-green">HCM</span>`}
             ${c.whoMetrics?.category !== "Normal" ? `<span class="badge badge-red">${c.whoMetrics.category}</span>` : ""}
           </div>
           ${c.specialNeedsTitle ? `<div style="margin-top:4px;"><span class="badge badge-gold">${c.specialNeedsTitle}</span></div>` : ""}
@@ -847,12 +847,12 @@ function renderChildStory(c) {
         <div>
           <div class="row-center">
             <strong style="font-size:17px;">${c.name}</strong>
-            <span class="badge badge-gray">${c.ageYears}y • ${c.gender}</span>
+            <span class="badge badge-gray">${c.ageLabel || c.ageYears + "y"} • ${c.gender}</span>
           </div>
           <div style="font-size:11.5px;color:var(--muted);">${c.fatherName} • ${c.motherName}</div>
           ${c.specialNeedsTitle ? `<div style="margin-top:4px;"><span class="badge badge-gold">${c.specialNeedsTitle}</span></div>` : ""}
           <div style="font-size:11px;color:var(--blue);font-weight:600;margin-top:4px;">${t("enrolledPrefix")}: ${formatDate(c.createdAtEpochMs)} • ${c.villageWard}</div>
-          <div style="font-size:10.5px;color:var(--green);font-weight:600;">${c.ageYears < 3 ? "Take Home Ration (THR - Balamrutham)" : "Hot Cooked Meal (HCM - Rice, Dal, Egg)"}</div>
+          <div style="font-size:10.5px;color:var(--green);font-weight:600;">${c.ageCategory === "CHILD_0_6M" ? "Breast milk only (no THR under 6 months)" : c.ageYears < 3 ? "Take Home Ration (THR - Balamrutham)" : "Hot Cooked Meal (HCM - Rice, Dal, Egg)"}</div>
         </div>
       </div>
 
@@ -1295,7 +1295,7 @@ function openAddChildModal() {
     </div>
     <input id="new-name" class="input" placeholder="Child Full Name *" />
     <div class="grid-2">
-      <input id="new-age" class="input" type="number" value="3" min="1" max="6" placeholder="Age (Years)" />
+      <div><label for="new-dob" style="font-size:11.5px;font-weight:700;">Date of birth *</label><input id="new-dob" class="input" type="date" max="2026-12-08" /><div style="font-size:10.5px;color:var(--muted);">Age group is worked out from this date.</div></div>
       <select id="new-gender" class="select"><option value="M">Boy (M)</option><option value="F">Girl (F)</option></select>
     </div>
     <input id="new-father" class="input" placeholder="Father's Name" />
@@ -1309,12 +1309,14 @@ function openAddChildModal() {
   document.getElementById("btn-submit-child").onclick = async () => {
     const name = document.getElementById("new-name").value.trim();
     if (!name) { showToast("Please enter child name"); return; }
+    const dobVal = document.getElementById("new-dob").value;
+    if (!dobVal) { showToast("Please enter the date of birth"); return; }
     const res = await fetch("/api/children", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
-        ageYears: document.getElementById("new-age").value,
+        dob: dobVal,
         gender: document.getElementById("new-gender").value,
         fatherName: document.getElementById("new-father").value,
         motherName: document.getElementById("new-mother").value,
@@ -1323,9 +1325,10 @@ function openAddChildModal() {
       })
     });
     const data = await res.json();
+    if (!res.ok && !data.queued) { showToast(data.error || "Could not enrol."); return; }
     if (data.ok) {
       closeModal();
-      showToast(`${name} enrolled with today's date`);
+      showToast(data.queued ? `${name} saved on this device. Will sync when online.` : `${name} enrolled: ${data.ageLabel || ""}`);
       await fetchState();
     }
   };

@@ -6,4 +6,16 @@ services:
     environment:
       - PORT=3000
       - NODE_ENV=production
+      # Records survive a container restart. Remove this line to go back to in-memory sample data.
+      - DATA_FILE=/app/data/balamitra.json
+      # Demo sign-in. Set DEMO_QUICK_LOGIN=false and change DEMO_PASSWORD for any real use.
+      - DEMO_QUICK_LOGIN=true
+      - DEMO_PASSWORD=balamitra-demo
+      # Programme entitlements: TG (Telangana Arogya Lakshmi style) or GENERIC. See src/config/programme.js.
+      - PROGRAMME_STATE=TG
+    volumes:
+      - balamitra-data:/app/data
     restart: unless-stopped
+
+volumes:
+  balamitra-data:

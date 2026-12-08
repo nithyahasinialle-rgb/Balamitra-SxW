@@ -152,4 +152,4 @@ function parseVoiceObservation(spokenText, existingChildren = []) {
   };
 }
 
-module.exports = { parseVoiceObservation };
+module.exports = { parseVoiceObservation, CHILD_NAME_ALIASES, levenshtein };

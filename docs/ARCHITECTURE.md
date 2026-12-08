@@ -54,3 +54,15 @@ curl -X POST http://localhost:3000/api/voice/parse \
   -H "Content-Type: application/json" \
   -d '{"spokenText":"Chitti weight 11 kg, ate rice and dal, had fever"}'
 ```
+
+## Finale additions (December 2026)
+
+The Round 2 architecture above is unchanged. The finale build adds modules next to it; see the README for the user-facing summary and [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) for what was verified.
+
+- `src/auth.js`: roles and permission strings, scrypt-hashed demo passwords, in-memory bearer tokens. `server.js` runs `authenticate` on every `/api` route except `/api/health` and `/api/auth/*`, and projects the child list per role.
+- `src/ageClass.js` and `src/config/programme.js`: age group from date of birth against configurable bands; entitlements per programme profile.
+- `src/maternal.js`, `src/records.js`, `src/visual.js`: write paths. Each exports plain functions (`registerMother`, `recordDistribution`, `recordGrowth`, ...) used by both the form routes and the command executor, so voice and forms cannot drift apart.
+- `src/registers.js`: registers, tasks and the monthly report. All are computed views over the same records.
+- `src/commands.js`: `parse` (no writes) and `execute` (re-parses on the server, re-validates, then calls the functions above). Idempotent through the `X-Client-Op` header.
+- `src/store.js`: extra collections, the audit trail, optional `DATA_FILE` persistence.
+- Browser: `finale-core.js` (loads first: sign-in, offline queue in IndexedDB, read cache), `finale.js` (navigation by role, command bar, tasks, sync panel), `finale-screens.js` (mothers, registers, pre-school, photo observation).

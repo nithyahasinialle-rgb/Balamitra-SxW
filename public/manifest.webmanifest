@@ -1,0 +1,10 @@
+{
+  "name": "Balamitra Anganwadi Co-Pilot",
+  "short_name": "Balamitra",
+  "description": "Voice-friendly Anganwadi records for mothers, children and pre-school.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF8E1",
+  "theme_color": "#F9A825",
+  "icons": [{ "src": "/balamitra_logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }]
+}

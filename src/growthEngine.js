@@ -61,14 +61,31 @@ function getTrajectorySummary(currentWeightKg, previousWeightKg, lang = "en") {
   return `Weight is stable (${currentWeightKg} kg) relative to previous measurement.`;
 }
 
-function computeWhoZScoreProxy(ageYears, weightKg, heightCm) {
-  const medianW = WHO_WEIGHT_MEDIAN[ageYears] || 14.3;
+// Month-anchored approximations of WHO median weight-for-age and length/height-for-age (boys).
+// Used so infants are not compared with a toddler's median. Still a proxy, not the full WHO LMS method.
+const W_MONTH = [[0, 3.3], [1, 4.5], [2, 5.6], [3, 6.4], [4, 7.0], [5, 7.5], [6, 7.9], [9, 8.9], [12, 9.6], [24, 12.2], [36, 14.3], [48, 16.3], [60, 18.3], [72, 20.2]];
+const H_MONTH = [[0, 49.9], [3, 61.4], [6, 67.6], [9, 72.0], [12, 75.7], [24, 87.8], [36, 96.1], [48, 103.3], [60, 110.0], [72, 115.5]];
+
+function interpolate(table, months) {
+  if (months <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    if (months <= table[i][0]) {
+      const [m0, v0] = table[i - 1], [m1, v1] = table[i];
+      return v0 + ((v1 - v0) * (months - m0)) / (m1 - m0);
+    }
+  }
+  return table[table.length - 1][1];
+}
+
+function computeWhoZScoreProxy(ageYears, weightKg, heightCm, ageMonths) {
+  const months = ageMonths != null ? ageMonths : (Number(ageYears) || 0) * 12;
+  const medianW = interpolate(W_MONTH, months);
   const sdW = medianW * 0.12;
   const waz = Number(((weightKg - medianW) / sdW).toFixed(2));
 
   let haz = 0;
   if (heightCm) {
-    const medianH = WHO_HEIGHT_MEDIAN[ageYears] || 96.1;
+    const medianH = interpolate(H_MONTH, months);
     const sdH = medianH * 0.042;
     haz = Number(((heightCm - medianH) / sdH).toFixed(2));
   }
