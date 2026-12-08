@@ -39,7 +39,7 @@ Use this on purpose, as step 17, if there is time. It also saves you if the netw
 4. Turn Wi-Fi on. The chip changes to Syncing, then "Online, all synced". The register shows the record.
 5. Say: it works only after at least one online visit on that device, and the server restarts sign everyone out. Both are in the README.
 
-**If the app itself will not start**: play the recorded demo video from the Round 2 submission, then show the repository, `npm test` (28 passing tests) and the registers code. Do not improvise numbers.
+**If the app itself will not start**: play the recorded demo video from the Round 2 submission, then show the repository, `npm test` (31 passing tests) and the registers code. Do not improvise numbers.
 
 **If Wispr Flow misbehaves**: type the sentence. The box is an ordinary text box. Say so.
 
@@ -68,4 +68,4 @@ Role-aware (worker versus teacher), age-aware from birth date, maternal plus chi
 - "Is the image AI accurate?" There is no image model. It is a structured observation aid with a referral. That is deliberate.
 - "Is this a Wispr integration?" Wispr is the input method. We say exactly what we built around it.
 - "Where is the data stored?" Memory, or a JSON file you choose. A real deployment needs a database and proper consent management; we say that.
-- "Are the Telugu and Hindi texts reviewed?" Not yet by a native speaker.
+- "Are the Telugu and Hindi texts reviewed?" Not yet by a native speaker. Every screen switches with the language buttons; tap తెలుగు or हिन्दी during any step to show it.

@@ -79,13 +79,14 @@ Built on top of the Round 2 app; the original Today, Observe, Children and Insig
 - **Command bar (voice-first).** Dictate or type one sentence in English, Hindi or Telugu. Balamitra shows a preview, asks for a tap, re-checks on the server and then saves, with an audit entry. Intents: register pregnancy, nutrition distribution, home visit, growth weight, pre-school attendance, classroom activity, "children with missing growth", open a screen, today's tasks.
 - **Registers (13 views).** Pregnancy, lactating, children, nutrition, attendance, growth, home visits, health coordination, pre-school attendance and activities, referrals, food stock, photo observations, each with CSV download. They are computed from the same records, so one entry updates every register, the stock and the monthly report. Each says whether it mirrors a standard register or is a Balamitra working register.
 - **Daily tasks and a monthly report** (English, Hindi, Telugu summary), calculated from the records. Not written by a language model.
+- **Telugu and Hindi across the new screens.** Tasks, command bar, mothers, registers, pre-school, photo observation and the sync panel follow the language switch (`public/finale-i18n.js`). Names, numbers and dates are kept as entered; anything without a translation stays in English rather than being guessed. Kannada and Marathi remain on the original screens.
 - **Photo observation.** Eight areas with an original reference drawing, parent consent, an on-device quality check, the worker's own checklist, and exactly four possible outcomes. **No image model is used and nothing is diagnosed.** Consent withdrawal deletes the photo.
 - **Offline.** Records saved without a connection are kept on the device and sent later, with clear states (saved on device, waiting, synced, conflict, error). Installable as a PWA. **This is not a native Android or iOS app.**
 - **Wispr Flow.** It is the input method: Balamitra provides a focused, labelled text box and a parser that understands dictated text. There is no Wispr API call. See [WISPR_INTEGRATION_STATUS.md](WISPR_INTEGRATION_STATUS.md) and [docs/WISPR_SETUP.md](docs/WISPR_SETUP.md).
 
 More: [FINALE_GAP_ANALYSIS.md](FINALE_GAP_ANALYSIS.md) (what was built and what was deliberately not), [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) (what was tested and what was not), [COMPETITION_ANALYSIS.md](COMPETITION_ANALYSIS.md), [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
-Run the tests with `npm test` (28 tests, no extra dependencies).
+Run the tests with `npm test` (31 tests, no extra dependencies).
 
 ## Try this in two minutes
 

@@ -171,7 +171,7 @@
         else { body.served = Number($("#df-s").value); body.absent = Number($("#df-a").value || 0); }
         let res = await api("POST", "/api/distribution", body);
         if (res.status === 409 && res.json.code === "DUPLICATE") {
-          if (!confirm(res.json.error + "\n\nReplace the earlier record with this one?")) return;
+          if (!confirm(L(res.json.error) + "\n\n" + L("Replace the earlier record with this one?"))) return;
           res = await api("POST", "/api/distribution", { ...body, replace: true });
         }
         if (await FIN.after(res, "Distribution saved")) {

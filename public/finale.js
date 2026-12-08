@@ -3,8 +3,8 @@
  *  - the original Today / Observe / Children / Insights tabs still render exactly as before for the Anganwadi Worker;
  *  - this file adds role-based navigation, the command bar, the task list, sync status, account panel;
  *  - screens for Mothers, Registers, Pre-school and photo observation live in finale-screens.js.
- * New screens are English first. Navigation labels, the command bar's parser and the monthly report summary support
- * Telugu and Hindi. Other labels have not been translated yet (see docs/FINALE_GAP_ANALYSIS.md).
+ * New screens are built in English; finale-i18n.js shows them in Telugu or Hindi when that language is chosen.
+ * The command bar's parser and the monthly report summary also understand / produce Telugu and Hindi.
  */
 (function () {
   const esc = BM.esc;
@@ -71,6 +71,7 @@
       decorateWorker(root);
     }
     ensureChrome();
+    if (window.BMI18N && FIN.lastLang !== appState.lang) { FIN.lastLang = appState.lang; BMI18N.refresh(); }
   };
 
   function decorateWorker(root) {
@@ -182,7 +183,7 @@
       ${FIN.can("admin:reset") ? `<button class="btn btn-outline" id="fin-reset">Reload sample data</button>` : ""}
       <button class="btn btn-dark" id="fin-logout">Sign out</button>`);
     $("#fin-logout").onclick = () => BM.logout();
-    const rs = $("#fin-reset"); if (rs) rs.onclick = async () => { if (!confirm("Reload the sample data? Records entered in this session will be removed.")) return; const r = await BM.api("POST", "/api/admin/reset"); if (r.ok) { closeModal(); showToast("Sample data reloaded"); FIN.refresh(); } };
+    const rs = $("#fin-reset"); if (rs) rs.onclick = async () => { if (!confirm(L("Reload the sample data? Records entered in this session will be removed."))) return; const r = await BM.api("POST", "/api/admin/reset"); if (r.ok) { closeModal(); showToast("Sample data reloaded"); FIN.refresh(); } };
   };
   const wc = $(".worker-chip"); if (wc) { wc.title = "Account"; wc.setAttribute("role", "button"); wc.tabIndex = 0; }
 
@@ -194,7 +195,7 @@
         <label for="cmd-text">Say it with Wispr Flow, the mic button, or type it</label>
         <textarea id="cmd-text" name="command" class="cmd-text" aria-label="Command text" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="For example: Distributed nutrition to 24 pregnant women, 2 absent"></textarea>
         <div class="fin-row">
-          ${SR ? `<select id="cmd-lang" class="select" aria-label="Speech language" style="width:auto;padding:6px 10px;font-size:12px;"><option value="en-IN">English</option><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option></select><button class="btn btn-outline" id="cmd-mic" type="button" aria-pressed="false">Mic</button>` : `<span class="fin-note">This browser has no built-in speech input. Use Wispr Flow or your keyboard's mic key.</span>`}
+          ${SR ? `<select id="cmd-lang" class="select" aria-label="Speech language" style="width:auto;padding:6px 10px;font-size:12px;"><option value="en-IN">English</option><option value="te-IN" ${appState.lang === "te" ? "selected" : ""}>తెలుగు</option><option value="hi-IN" ${appState.lang === "hi" ? "selected" : ""}>हिन्दी</option></select><button class="btn btn-outline" id="cmd-mic" type="button" aria-pressed="false">Mic</button>` : `<span class="fin-note">This browser has no built-in speech input. Use Wispr Flow or your keyboard's mic key.</span>`}
           <button class="btn btn-primary" id="cmd-go" type="button">Understand</button>
         </div>
         <div id="cmd-out" aria-live="polite"></div>

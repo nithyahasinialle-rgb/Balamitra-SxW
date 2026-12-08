@@ -6,7 +6,7 @@ As of 9 Dec 2026, branch `main`. This file only claims what was actually run.
 
 | What | How | Result |
 |---|---|---|
-| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 28 tests, in-process server) | 28 pass |
+| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 31 tests, in-process server) | 31 pass |
 | Teacher cannot reach maternal, growth, visual, distribution, CSV, pregnancy register, child creation | tests | 403 on each |
 | Teacher state contains no Aadhaar, growth or nutrition history | test | confirmed |
 | Age boundaries (35 vs 36 months, 71 vs 72) | unit checks while building | correct |
@@ -35,6 +35,8 @@ Driven with Playwright (Chromium) at 390 x 844 against a local server. Every ste
 | Offline save then reconnect | queued command synced; audit shows it with `via: voice` |
 | Offline record that clashes with one saved online the same day | shown as a conflict with "Replace with mine / Keep the existing one"; Replace updated the register |
 | Telugu UI at 390 px | no sideways scrolling; all six tabs fit |
+| Telugu and Hindi on the new screens (9 Dec): worker Today, Mothers, distribution form, Registers, command preview, photo observation and result; teacher Today, Pre-school, My class, Registers, denied command | translated in place; names, numbers and dates kept; switching back to English restores the original text |
+| English regression after the translation layer: voice weight command, distribution, pregnancy registration, add child by DOB, Poshan export, Tour, growth register, offline reload | unchanged, no script errors |
 
 Fixed during this pass:
 - Offline reload hung on "Initializing": the health check had no offline answer, and the signed-in user was not remembered, so the saved copy was never used. Both fixed in `finale-core.js`.
@@ -55,8 +57,8 @@ Fixed during this pass:
 - **Wispr Flow itself**: the app was never typed into by Wispr here. The claim is only that it is an ordinary labelled `textarea`.
 - **Browser microphone** (Web Speech API) was not exercised; it needs Chrome or Edge and a mic.
 - **Screen readers**: labels and roles are set, but no screen-reader pass was done.
-- **Telugu and Hindi wording** in the education cards and report summaries has not been reviewed by a native speaker.
-- **Finale screens are English-first**: the original screens and navigation follow the language switch, but the newer task list, command bar, mothers, registers and pre-school screens stay in English. The monthly report summary is available in English, Hindi and Telugu.
+- **Telugu and Hindi wording** in the education cards, report summaries and the new-screen translations (`public/finale-i18n.js`) has not been reviewed by a native speaker.
+- **Kannada and Marathi** are not translated on the new screens (they fall back to English); the original screens keep them. Command suggestions ("Try saying") stay as English examples. A few composite lines (home-visit history, stock units) stay in English.
 - **Load, concurrency, security review**: none. This is an in-memory demo server with demo accounts.
 
 ## Known limits
@@ -74,7 +76,7 @@ Fixed during this pass:
 ## Files added
 
 Server: `src/auth.js`, `ageClass.js`, `clock.js`, `store.js`, `maternal.js`, `records.js`, `registers.js`, `commands.js`, `visual.js`, `visualModel.js`, `education.js`, `seedFinale.js`, `config/programme.js`.
-Client: `public/finale-core.js` (sign-in, offline queue), `finale.js` (navigation, command bar, tasks, sync panel), `finale-screens.js` (mothers, registers, pre-school, photo), `finale.css`, `manifest.webmanifest`, `sw.js`.
+Client: `public/finale-core.js` (sign-in, offline queue), `finale.js` (navigation, command bar, tasks, sync panel), `finale-screens.js` (mothers, registers, pre-school, photo), `finale-i18n.js` (Telugu and Hindi for the new screens), `finale.css`, `manifest.webmanifest`, `sw.js`.
 Changed: `server.js` (wiring, role projection, DOB-based age), `public/app.js` (small, listed in the commit), `public/index.html`, `src/growthEngine.js`, `src/voiceParser.js` (exports only).
 
 ## Existing functionality

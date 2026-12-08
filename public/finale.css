@@ -52,3 +52,37 @@
 .lang-pills{max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
 .lang-pills::-webkit-scrollbar{display:none}
 .lang-btn{flex:0 0 auto}
+
+/* ---- Polish (same tokens and shapes as the original design; only spacing, borders and states are tidied) ---- */
+.fin-wrap{gap:14px}
+.fin-h h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.fin-sub{line-height:1.45;margin-top:2px}
+.fin-wrap>.fin-row>.btn{flex:1 1 auto;min-height:44px}
+.fin-item,.task,.checks,.fin-table-wrap,.fin-chip{border-color:var(--border)}
+.fin-item{box-shadow:0 1px 2px rgba(18,18,18,.04);transition:border-color .15s ease,transform .1s ease;min-height:56px}
+.fin-item:active,.task:active{transform:scale(.99)}
+.fin-item>span[aria-hidden]{color:var(--subtle);font-size:20px;line-height:1}
+.fin-item strong{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.task{padding:11px 12px;box-shadow:0 1px 2px rgba(18,18,18,.04);transition:transform .1s ease}
+.task strong{display:block;line-height:1.35}.task small{margin-top:2px;line-height:1.4}
+#fin-tasks>.card{border-radius:var(--radius)}
+.fin-chips{scrollbar-width:none;padding:2px 0 4px}.fin-chips::-webkit-scrollbar{display:none}
+.fin-chip{transition:background .15s ease,border-color .15s ease}
+.fin-chip:not(.active):hover{border-color:var(--gold)}
+.fin-err,.fin-warn,.fin-ok{line-height:1.45;border-left:4px solid currentColor;border-radius:10px}
+.fin-note{line-height:1.45}
+.fin-table tbody tr:nth-child(even) td{background:#FCFBF8}
+.fin-table tbody tr:hover td{background:var(--gold-soft)}
+.fin-table td:first-child{font-weight:600}
+.fin-table th{color:var(--black);font-weight:800;letter-spacing:.01em}
+.modal-card strong[style*="font-size:12.5px"]{display:block;margin-bottom:2px}
+.cmd-preview .fin-h strong{font-size:14px}
+.cmd-sug button{border-color:var(--border);transition:border-color .15s ease}.cmd-sug button:hover{border-color:var(--gold)}
+.checks label{border-radius:8px}.checks label:hover{background:var(--gold-soft)}
+.vis-outcome{border-left:5px solid currentColor}
+.vis-outcome.concern{color:#6B4E00}.vis-outcome.ok{color:#1B5E20}.vis-outcome.q{color:#37474F}
+/* Telugu and Hindi glyphs are taller: give them a little more line height so text does not feel cramped. */
+html[lang="te"] .fin-wrap,html[lang="te"] .modal-card,html[lang="hi"] .fin-wrap,html[lang="hi"] .modal-card{line-height:1.55}
+html[lang="te"] .fin-chip,html[lang="hi"] .fin-chip{padding-top:5px;padding-bottom:5px}
+@media (prefers-reduced-motion:reduce){.fin-item,.task,.fin-chip{transition:none}.fin-item:active,.task:active{transform:none}}
+#sync-chip{white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}

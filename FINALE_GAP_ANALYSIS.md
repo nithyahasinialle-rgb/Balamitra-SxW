@@ -45,7 +45,7 @@ Legend: **Full** = built and tested here. **Partial** = works, with a stated lim
 | Wispr MCP integration | **Not built, on purpose** | Read-only access to meeting notes. No use for this app. |
 | Native Android / iOS apps | **Missing, not claimed** | |
 | Server-side persistence across restarts | Partial | Optional `DATA_FILE`, enabled in `docker-compose.yml`. A single JSON file, not a database. Sessions are in memory, so a restart signs everyone out. |
-| Kannada and Marathi on the new screens | Missing | Original screens keep KN/MR. New screens are English first, with TE/HI for navigation, the command engine and the report summary. |
+| Kannada and Marathi on the new screens | Missing | Original screens keep KN/MR. New screens are translated to Telugu and Hindi (finale-i18n.js); KN/MR fall back to English there. |
 | Real health-record integration, Poshan Tracker API | Missing | Export-compatible CSV only. |
 
 ## 3. Priorities

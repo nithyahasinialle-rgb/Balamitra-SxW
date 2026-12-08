@@ -65,4 +65,4 @@ The Round 2 architecture above is unchanged. The finale build adds modules next 
 - `src/registers.js`: registers, tasks and the monthly report. All are computed views over the same records.
 - `src/commands.js`: `parse` (no writes) and `execute` (re-parses on the server, re-validates, then calls the functions above). Idempotent through the `X-Client-Op` header.
 - `src/store.js`: extra collections, the audit trail, optional `DATA_FILE` persistence.
-- Browser: `finale-core.js` (loads first: sign-in, offline queue in IndexedDB, read cache), `finale.js` (navigation by role, command bar, tasks, sync panel), `finale-screens.js` (mothers, registers, pre-school, photo observation).
+- Browser: `finale-core.js` (loads first: sign-in, offline queue in IndexedDB, read cache), `finale.js` (navigation by role, command bar, tasks, sync panel), `finale-screens.js` (mothers, registers, pre-school, photo observation), `finale-i18n.js` (loads last: shows the new screens in Telugu or Hindi by translating rendered text in place, so screen code and server logic stay unchanged).
