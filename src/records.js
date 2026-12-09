@@ -69,7 +69,7 @@ function recordPreschoolAttendance(ctx, user, b, via) {
   if (!validDate(date) || date > t) return { error: "Attendance date cannot be in the future.", status: 400 };
   const members = preschoolMembers(db);
   const ids = new Set(members.map((m) => m.id));
-  const present = Array.isArray(b.presentIds) ? b.presentIds : null;
+  const present = Array.isArray(b.presentIds) ? [...new Set(b.presentIds)] : null; // each child counts once
   if (!present) return { error: "Say who was present.", status: 400 };
   if (present.some((id) => !ids.has(id))) return { error: "Someone in this list is not in the pre-school group.", status: 400 };
   if (present.length > members.length) return { error: `More children present than are registered (${members.length}).`, status: 400 };

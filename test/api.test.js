@@ -245,3 +245,47 @@ test("monthly summary uses singular and plural correctly", async () => {
   assert.doesNotMatch(s, /\b1 (new registrations|births|times|groups|days|activities)\b/);
   assert.doesNotMatch(s, /\b1 children were\b|\b1 home visits were\b/);
 });
+
+// ---- edge-case regressions found in the 9 Dec positive/negative test run ----
+test("voice registration keeps multi-word names and never takes a keyword as a name", async () => {
+  const parse = async (text) => (await call("POST", "/api/commands/parse", { token: W, body: { text } })).json;
+  assert.equal((await parse("Register pregnant woman Lakshmi Devi age 24")).entities.name, "Lakshmi Devi");
+  assert.equal((await parse("Register pregnant woman Lata Kumari, 24 years")).entities.name, "Lata Kumari");
+  assert.equal((await parse("Register Sita Rani as pregnant")).entities.name, "Sita Rani");
+  assert.equal((await parse("Register pregnant woman Lata Kumari Reddy due in 5 months")).entities.name, "Lata Kumari Reddy");
+  const v = await parse("Register pregnant woman Anitha from Bachupally aged 22");
+  assert.equal(v.entities.name, "Anitha"); assert.equal(v.entities.village, "Bachupally");
+  const none = await parse("Register pregnant woman age 24");
+  assert.equal(none.entities.name, ""); assert.equal(none.canExecute, false);
+});
+test("child form: impossible ages, dates, weights and names are refused", async () => {
+  const ch = (b) => call("POST", "/api/children", { token: W, body: b });
+  for (const b of [{ name: "A", ageYears: -2 }, { name: "A", ageYears: 40 }, { name: "A" }, { name: "A", dob: "2024-02-30" }, { name: "A", dob: "2023-02-29" },
+    { name: "A", dob: "2024-01-01", weightKg: "abc" }, { name: "A", dob: "2024-01-01", weightKg: 900 }, { name: "A", dob: "2024-01-01", heightCm: 5 },
+    { name: 123, dob: "2024-01-01" }, { name: ["x"], dob: "2024-01-01" }, { name: "N".repeat(300), dob: "2024-01-01" }, { name: "A", dob: 20240101 }])
+    assert.equal((await ch(b)).status, 400, JSON.stringify(b));
+  assert.equal((await ch({ name: "Leap", dob: "2024-02-29" })).status, 200);
+  assert.equal((await ch({ name: "Blank", dob: "2024-01-01", weightKg: "", heightCm: "" })).status, 200);
+  assert.equal((await ch({ name: "Typed", ageYears: 4 })).status, 200);
+});
+test("child form: the same name and date of birth is not enrolled twice unless confirmed", async () => {
+  const ch = (b) => call("POST", "/api/children", { token: W, body: b });
+  assert.equal((await ch({ name: "Twin One", dob: "2024-05-05" })).status, 200);
+  const dup = await ch({ name: "  twin ONE ", dob: "2024-05-05" });
+  assert.equal(dup.status, 409); assert.equal(dup.json.code, "DUPLICATE_CHILD");
+  assert.equal((await ch({ name: "Twin One", dob: "2024-05-05", allowDuplicate: true })).status, 200);
+  assert.equal((await ch({ name: "Twin One", dob: "2024-05-06" })).status, 200);
+});
+test("Poshan CSV escapes quotes and defuses spreadsheet formulas", async () => {
+  await call("POST", "/api/children", { token: W, body: { name: 'Say "hi"', dob: "2023-01-01" } });
+  await call("POST", "/api/children", { token: W, body: { name: '=HYPERLINK("http://x")', dob: "2023-01-02" } });
+  const csv = (await call("GET", "/api/poshan-csv", { token: W })).text;
+  assert.match(csv, /"Say ""hi"""/);
+  assert.match(csv, /"'=HYPERLINK\(""http:\/\/x""\)"/);
+  assert.doesNotMatch(csv, /,"=HYPERLINK/);
+});
+test("pre-school attendance counts each child once and dates must be real", async () => {
+  const r = await call("POST", "/api/preschool/attendance", { token: T, body: { presentIds: ["child_ramesh", "child_ramesh", "child_ramesh"] } });
+  assert.equal(r.status, 200); assert.equal(r.json.present, 1);
+  assert.equal((await call("POST", "/api/growth", { token: W, body: { childId: "child_chitti", weightKg: 9.2, date: "2026-04-31" } })).status, 400);
+});

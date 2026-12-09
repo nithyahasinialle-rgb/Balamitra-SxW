@@ -228,11 +228,18 @@ function parse(ctx, user, rawText, choices = {}) {
 
   // ----- writing intents -----
   if (intent === "REGISTER_PREGNANCY") {
-    const nm = rawText.match(/(?:named|called|name is|name|नाम|పేరు)\s*[:\-]?\s*([\p{L}][\p{L}\p{M} ]{1,30}?)(?=\s*(?:,|\.|aged|age|from|village|due|expected|edd|उम्र|వయస్సు|$))/iu) ||
-      rawText.match(/register(?:ed)?\s+(?:a\s+)?(?:new\s+)?(?:pregnant\s+(?:woman|lady|mother|beneficiary)\s+)?([\p{L}][\p{L}\p{M}]{1,20})(?:\s+(?:as|who|aged|age|from))/iu) ||
-      rawText.match(/(?:pregnant\s+(?:woman|lady|mother|beneficiary)\s+)([\p{L}][\p{L}\p{M}]{1,20})/iu);
-    const stop = /^(a|the|new|pregnant|woman|lady|mother|beneficiary|as)$/i;
-    const name = nm && !stop.test(nm[1].trim()) ? nm[1].trim().replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : (choices.name || "");
+    // A name can be up to three words ("Lakshmi Devi", "Lata Kumari Reddy"). It ends at a comma, a number, the end, or a keyword.
+    const stop = /^(a|the|new|pregnant|woman|lady|mother|beneficiary|as|who|is|age|aged|from|village|due|expected|edd)$/i;
+    const W = "[\\p{L}][\\p{L}\\p{M}]{1,20}";
+    const END = "(?=\\s*(?:[,.\\d]|$)|\\s+(?:as|who|aged?|from|village|due|expected|edd|years?)\\b)";
+    const cands = [
+      rawText.match(/(?:named|called|name is|name|नाम|పేరు)\s*[:\-]?\s*([\p{L}][\p{L}\p{M} ]{1,30}?)(?=\s*(?:,|\.|aged|age|from|village|due|expected|edd|उम्र|వయస్సు|$))/iu),
+      rawText.match(new RegExp("register(?:ed)?\\s+(?:a\\s+)?(?:new\\s+)?(?:pregnant\\s+(?:woman|lady|mother|beneficiary)\\s+)?(" + W + "(?:\\s+" + W + "){0,2}?)" + END, "iu")),
+      rawText.match(new RegExp("pregnant\\s+(?:woman|lady|mother|beneficiary)\\s+(" + W + "(?:\\s+" + W + "){0,2}?)" + END, "iu"))
+    ];
+    const cleanName = (s) => { const w = String(s || "").trim().split(/\s+/); while (w.length && stop.test(w[0])) w.shift(); return w.join(" "); };
+    const found = cands.map((m) => (m ? cleanName(m[1]) : "")).find(Boolean);
+    const name = found ? found.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : (choices.name || "");
     const age = (text.match(/(?:aged?|उम्र|వయస్సు)\s*(\d{2})\b/) || text.match(/\b(\d{2})\s*(?:years?|yrs?|साल|वर्ष|ఏళ్ళ|ఏళ్ల|సంవత్సరాల)/) || [])[1];
     const village = (rawText.match(/(?:from|in|village)\s+([\p{L}][\p{L}\p{M} ]{2,25}?)(?:\s+village)?(?=[,.]|\s+(?:due|expected|aged|age)|$)/iu) || [])[1];
     let edd = (text.match(/(?:due|edd|expected)[^0-9]{0,15}(\d{4}-\d{2}-\d{2})/) || [])[1] || null;

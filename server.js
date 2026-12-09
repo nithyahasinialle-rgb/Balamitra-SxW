@@ -12,6 +12,7 @@ const { attach, restore, persist, audit } = require("./src/store");
 const { istNow, istDate } = require("./src/clock");
 const { migrateLegacyAge, refreshChild } = require("./src/ageClass");
 const finaleSeed = require("./src/seedFinale");
+const { validDate } = require("./src/maternal");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -267,15 +268,33 @@ app.post("/api/observations", auth.need("children:write"), (req, res) => {
 
 app.post("/api/children", auth.need("children:write"), (req, res) => {
   const { name, ageYears, dob, gender, fatherName, motherName, villageWard, weightKg, heightCm, notes } = req.body || {};
-  if (!name || !name.trim()) {
+  if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ error: "Child name is required." });
   }
+  if (name.trim().length > 100) return res.status(400).json({ error: "Child name is too long (100 characters at most)." });
+  // Age comes from a real date of birth. A typed age is only the older fallback and must be a believable number.
+  if (dob != null && dob !== "" && !validDate(dob)) return res.status(400).json({ error: "Date of birth must be a real date that is not in the future." });
+  const hasDob = typeof dob === "string" && dob !== "";
+  const typedAge = ageYears === undefined || ageYears === null || ageYears === "" ? null : Number(ageYears);
+  if (!hasDob) {
+    if (typedAge === null) return res.status(400).json({ error: "Give the date of birth (or at least an age in years)." });
+    if (!Number.isFinite(typedAge) || typedAge < 0 || typedAge > 6) return res.status(400).json({ error: "Age must be between 0 and 6 years." });
+  }
+  // Admission measurements are checked the same way as the growth form, and are never turned into a made-up number.
+  const hasW = weightKg !== undefined && weightKg !== null && weightKg !== "";
+  const hasH = heightCm !== undefined && heightCm !== null && heightCm !== "";
+  if (hasW && !(Number(weightKg) >= 1.5 && Number(weightKg) <= 35)) return res.status(400).json({ error: "Weight must be a number between 1.5 and 35 kg." });
+  if (hasH && !(Number(heightCm) >= 40 && Number(heightCm) <= 140)) return res.status(400).json({ error: "Height must be a number between 40 and 140 cm." });
+  const key = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const same = hasDob && !(req.body || {}).allowDuplicate && db.children.find((c) => c.dob === dob && key(c.name) === key(name));
+  if (same) return res.status(409).json({ error: `${same.name} (born ${dob}) is already enrolled. Nothing was added.`, code: "DUPLICATE_CHILD", existing: { id: same.id, name: same.name } });
   const now = Date.now();
-  const suffix = Math.floor(1000 + Math.random() * 9000);
+  let suffix = Math.floor(1000 + Math.random() * 9000);
+  while (db.children.some((c) => c.enrollmentId.endsWith("-" + suffix))) suffix = Math.floor(1000 + Math.random() * 9000);
   const newChild = {
     id: `child_${name.toLowerCase().replace(/[^a-z]/g, "")}_${suffix}`,
     name: name.trim(),
-    ageYears: Number(ageYears) || 3,
+    ageYears: typedAge === null ? 3 : typedAge,
     dob: dob || undefined,
     gender: gender === "F" ? "F" : "M",
     preferredLanguage: "te",
@@ -290,8 +309,8 @@ app.post("/api/children", auth.need("children:write"), (req, res) => {
     specialNeedsTitle: null,
     adaptiveDietPlan: null
   };
-  if (dob) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob > istDate() || Number.isNaN(new Date(dob + "T12:00:00").getTime())) return res.status(400).json({ error: "Date of birth must be a real date that is not in the future." });
+  if (hasDob) {
+    if (dob > istDate()) return res.status(400).json({ error: "Date of birth must be a real date that is not in the future." });
   }
   migrateLegacyAge(newChild, istNow()); refreshChild(newChild, istNow());
   if (newChild.ageCategory === "ABOVE_6Y") return res.status(400).json({ error: "This child is older than the Anganwadi age range (6 years). Please check the date of birth." });
@@ -367,6 +386,12 @@ app.post("/api/reobserve", auth.need("learning:write", "children:write"), (req, 
   res.json({ ok: true });
 });
 
+/** CSV cell: quotes doubled, and a leading = + - @ (or tab/CR) is defused so a spreadsheet never runs it as a formula. */
+function csvCell(v) {
+  let s = String(v == null ? "" : v).replace(/[\r\n]+/g, " ");
+  if (/^[=+\-@\t]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
 app.get("/api/poshan-csv", auth.need("csv:export"), (req, res) => {
   const header = "Beneficiary_ID,Child_Name,Age_Months,Gender,Father_Name,Mother_Name,Aadhaar_Last4,Weight_Kg,Height_Cm,Growth_Category,THR_Given,Meal_Provided,Sync_Status";
   const rows = db.children.filter((c) => c.ageCategory !== "ABOVE_6Y").map((c) => {
@@ -378,7 +403,7 @@ app.get("/api/poshan-csv", auth.need("csv:export"), (req, res) => {
     const who = computeWhoZScoreProxy(c.ageYears, w, h, c.ageMonths);
     const thr = c.ageCategory === "CHILD_6M_3Y" ? "Yes" : "No";
     const hcm = c.ageCategory === "CHILD_3_6Y" ? "Yes" : "No";
-    return `${c.enrollmentId},"${c.name}",${c.ageMonths},${c.gender === "F" ? "Female" : "Male"},"${c.fatherName}","${c.motherName}",${c.aadhaarLast4},${w},${h},${who.category},${thr},${hcm},Verified`;
+    return `${csvCell(c.enrollmentId)},${csvCell(c.name)},${c.ageMonths},${c.gender === "F" ? "Female" : "Male"},${csvCell(c.fatherName)},${csvCell(c.motherName)},${csvCell(c.aadhaarLast4)},${w},${h},${who.category},${thr},${hcm},Verified`;
   });
   res.type("text/csv").send([header, ...rows].join("\n"));
 });

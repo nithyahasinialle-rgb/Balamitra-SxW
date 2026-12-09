@@ -16,7 +16,12 @@ const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
 const bad = (res, msg, extra = {}) => res.status(400).json({ error: msg, ...extra });
 const GROUPS = Object.keys(programme.distribution);
 
-function validDate(s) { return typeof s === "string" && DATE_RE.test(s) && !Number.isNaN(new Date(s + "T12:00:00").getTime()); }
+/** A real calendar date in YYYY-MM-DD. 2024-02-30 and 2023-02-29 are rejected, not rolled over to the next month. */
+function validDate(s) {
+  if (typeof s !== "string" || !DATE_RE.test(s)) return false;
+  const d = new Date(s + "T12:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
 
 function decorateMother(db, m, today) {
   const status = motherStatus(m, new Date(today + "T12:00:00"));

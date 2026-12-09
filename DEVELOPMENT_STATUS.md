@@ -6,7 +6,7 @@ As of 9 Dec 2026, branch `main`. This file only claims what was actually run.
 
 | What | How | Result |
 |---|---|---|
-| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 31 tests, in-process server) | 31 pass |
+| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 36 tests, in-process server) | 36 pass |
 | Teacher cannot reach maternal, growth, visual, distribution, CSV, pregnancy register, child creation | tests | 403 on each |
 | Teacher state contains no Aadhaar, growth or nutrition history | test | confirmed |
 | Age boundaries (35 vs 36 months, 71 vs 72) | unit checks while building | correct |
@@ -45,6 +45,21 @@ Fixed during this pass:
 - The sign-in screen left the app behind it reachable by keyboard and screen readers; it is now `inert` while signing in.
 - The monthly summary said "1 new registrations" and similar; singular and plural are now correct (English).
 - On a 375-390 px phone the six-tab bar and the language row pushed the page sideways.
+
+## Edge-case (positive and negative) test run (9 Dec)
+
+About 250 scripted API checks plus load and race probes were run against the real server (auth, roles, every write form, voice commands, photo observation, registers, CSV, headers, 300 parallel reads, 25-way duplicate submissions). Role privacy, idempotent voice replay, duplicate-day guards and the photo safety rules held up. Six defects were found and fixed, each with a regression test:
+
+- Voice registration dropped the second word of a name ("Lakshmi Devi" became "Lakshmi"). Names of up to three words are now kept, and a keyword such as "age" is never taken as a name.
+- The child form accepted a negative or huge typed age, no age at all (silently 3 years), and impossible dates such as 2024-02-30. It now needs a real date of birth (or an age from 0 to 6), and the shared date check rejects impossible calendar dates on every form.
+- The admission weight and height were not validated ("abc" was stored as blank, 900 kg accepted). They use the growth form's ranges now.
+- The Poshan CSV did not escape quotes and let a name starting with `=` run as a spreadsheet formula. Cells are quoted, quotes are doubled and a leading `= + - @` is defused.
+- Pre-school attendance counted a repeated child more than once. Each child now counts once.
+- The same name and date of birth could be enrolled twice. This now returns 409 `DUPLICATE_CHILD` unless the worker confirms (`allowDuplicate`). Enrollment IDs are also checked for collisions.
+
+Found but not yet fixed (low severity): no login rate limit (and password hashing blocks the event loop briefly); no security headers and `X-Powered-By` is exposed; malformed or oversized requests return Express's HTML error page with file paths; `/api/registers/__proto__` and `/api/registers/constructor` return 500; a duplicate photo feature id is stored twice and stored photos have no cap (memory); referral destination, growth back-dating (400 days accepted) and name length are loose; sessions are not capped. The Poshan CSV also fills weight 12.5 kg and height 92 cm for a child with no measurement, which is a placeholder rather than a recorded value.
+
+Not covered by this run: the screens, offline mode, a real phone, Wispr Flow typing. A load run on Windows ended with `ECONNREFUSED` from the test client's own socket limit after thousands of rapid connections; the same 300-request burst passes when run alone. Not repeated on Linux or in Docker.
 
 ## Verified in Docker (8 Dec)
 
