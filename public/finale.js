@@ -38,15 +38,18 @@
   };
   const WORKER_TABS = ["today", "mothers", "children", "observe", "registers", "insights"];
   const TEACHER_TABS = ["today", "preschool", "children", "registers"];
+  // One person holding both roles (a small centre) gets the worker's screens plus the pre-school classroom.
+  const BOTH_TABS = ["today", "mothers", "children", "preschool", "observe", "registers", "insights"];
+  FIN.hasBothRoles = () => !!BM.user && Array.isArray(BM.user.roles) && BM.user.roles.length > 1;
   const origLabel = { today: "navToday", observe: "navObserve", children: "navChildren", insights: "navInsights" };
   function labelFor(id) { return origLabel[id] ? t(origLabel[id]) : (NAVL[id][appState.lang] || NAVL[id].en); }
   function buildNav() {
-    const tabs = FIN.isTeacher() ? TEACHER_TABS : WORKER_TABS;
+    const tabs = FIN.isTeacher() ? TEACHER_TABS : FIN.hasBothRoles() ? BOTH_TABS : WORKER_TABS;
     const nav = $(".bottom-nav");
     const key = tabs.join() + appState.lang;
     if (nav.dataset.key !== key) {
       nav.dataset.key = key;
-      nav.className = "bottom-nav " + (tabs.length > 5 ? "six" : "five");
+      nav.className = "bottom-nav " + (tabs.length > 6 ? "six seven" : tabs.length > 5 ? "six" : "five");
       nav.innerHTML = tabs.map((id) => `<button class="nav-btn" data-tab="${id}"><svg class="nav-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg><span class="nav-label" ${origLabel[id] ? `id="nav-${id}"` : ""}>${esc(labelFor(id))}</span></button>`).join("");
       nav.querySelectorAll(".nav-btn").forEach((b) => (b.onclick = () => { appState.tab = b.dataset.tab; if (b.dataset.tab !== "children") appState.selectedChildId = null; render(); }));
     }
@@ -61,7 +64,7 @@
     buildNav();
     const root = $("#main-content");
     const teacher = FIN.isTeacher();
-    const ownTab = teacher || appState.tab === "mothers" || appState.tab === "registers";
+    const ownTab = teacher || appState.tab === "mothers" || appState.tab === "registers" || appState.tab === "preschool";
     if (ownTab) {
       updateHeaderAndNav();
       if (typeof clockInterval !== "undefined" && clockInterval) { clearInterval(clockInterval); clockInterval = null; }

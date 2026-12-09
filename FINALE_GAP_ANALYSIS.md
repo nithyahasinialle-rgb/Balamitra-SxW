@@ -28,14 +28,14 @@ Legend: **Full** = built and tested here. **Partial** = works, with a stated lim
 | Area | Status | Notes |
 |---|---|---|
 | Voice intake, child profile, growth trend, Connect the Dots, speech screener, activities | Full (Round 2, unchanged) | Kept as is for the worker. |
-| Authentication and RBAC (worker, teacher) | Full | scrypt password hashes, bearer tokens (in memory), permission strings, 401/403 tested. |
+| Authentication and RBAC (worker, teacher, both) | Full | scrypt password hashes, bearer tokens (in memory), permission strings, 401/403 tested. Since 9 Dec: one user can hold both roles (`staff.lakshmi`), and 5 wrong passwords lock an ID for 10 minutes. |
 | Age engine from DOB with configurable bands | Full | 0-6 m, 6 m-3 y, 3-6 y. Legacy typed ages get an *estimated* DOB, flagged "DOB estimated". |
 | Age-aware dashboards, registration, search, registers, growth (month-based median proxy), AI context | Partial | Dashboards, registration, registers, growth and the command engine use the computed band. The original speech-screener guidance still keys on whole years. |
 | Maternal module (register, nutrition, home visits, health coordination, referral, birth transition) | Full | Birth creates the linked child, keeps the pregnancy as history. No medical interpretation. |
 | Telangana Arogya Lakshmi entitlements | Partial | Entitlement profile (hot meal, egg, 200 ml milk) is configurable in `src/config/programme.js`. Stock quantities are placeholders. |
 | Nutrition education | Partial | 6 topics in EN/HI/TE, no doses. **Telugu and Hindi need native-speaker review.** |
 | Visual observation | Partial | 8 categories, original schematics, consent, device-side quality gate, worker checklist, the four fixed outcomes, referral routing, consent withdrawal deletes the photo. **No image model is enabled** (see section 5). |
-| Registers (13 views) | Full | Computed from the same records. CSV download. Not all are claimed to be statutory registers (each page says which). |
+| Registers (13 views) | Full | Computed from the same records. CSV download and, since 9 Dec, Print / PDF. No search, edit or delete inside a register; no `.xlsx`. Not all are claimed to be statutory registers (each page says which). |
 | Daily task assistant, missing-record detection | Full | Rule-based, no AI claim. |
 | Monthly report (EN/HI/TE summary) | Full | Templated from numbers. Stated on screen as not written by a language model. |
 | Voice-to-action | Full for 7 intents | Register pregnancy, nutrition distribution, home visit, growth weight, preschool attendance, classroom activity, missing-growth query, plus navigation, tasks and find. Preview, confirm, server re-check, audit, duplicate block. |
@@ -43,7 +43,8 @@ Legend: **Full** = built and tested here. **Partial** = works, with a stated lim
 | PWA install | Partial | Manifest and service worker present. Not tested on a physical phone here. |
 | Wispr Personal Dictionary and Snippets | Documented | Setup guide only. Cannot be imported by the app. See [WISPR_INTEGRATION_STATUS.md](WISPR_INTEGRATION_STATUS.md). |
 | Wispr MCP integration | **Not built, on purpose** | Read-only access to meeting notes. No use for this app. |
-| Native Android / iOS apps | **Missing, not claimed** | |
+| Android app | Built, **not installed on a device** | Native WebView shell in `android/`, debug-signed `release/Balamitra.apk` (155 KB). Validated with aapt and apksigner; no device or emulator was available. See [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md). |
+| iOS app | **Missing, not claimed** | The web app works in Safari. |
 | Server-side persistence across restarts | Partial | Optional `DATA_FILE`, enabled in `docker-compose.yml`. A single JSON file, not a database. Sessions are in memory, so a restart signs everyone out. |
 | Kannada and Marathi on the new screens | Missing | Original screens keep KN/MR. New screens are translated to Telugu and Hindi (finale-i18n.js); KN/MR fall back to English there. |
 | Real health-record integration, Poshan Tracker API | Missing | Export-compatible CSV only. |
@@ -84,3 +85,30 @@ Balamitra does **not** analyse the photo. The worker ticks what she can see agai
 ## 6a. Open questions that only the organisers can answer
 
 The judging rubric, demo length, whether Wi-Fi is provided and whether Docker will be available on the demo machine were not published in anything we could find. See section 9 of [COMPETITION_ANALYSIS.md](COMPETITION_ANALYSIS.md). Nothing in this repository assumes an answer.
+
+## 7. Final audit, 9 Dec (evening)
+
+The full audit is in [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md), and the Wispr findings are in [WISPR_FLOW_AUDIT.md](WISPR_FLOW_AUDIT.md).
+
+**Closed:**
+- **P0:**
+  - unescaped names in the older screens could run script;
+  - the Poshan CSV invented 12.5 kg / 92 cm for unmeasured children;
+  - age bands could be off by a day on a non-IST server.
+- **P1:**
+  - security headers and JSON errors;
+  - login lock-out;
+  - `__proto__` register id returned 500;
+  - dual-role user;
+  - Print / PDF;
+  - voice examples 5 and 6, and Telugu and Hindi names.
+- **Android:** debug APK built.
+
+**Still open:**
+- **Blocked by hardware:** installing the APK on a phone or emulator.
+- **Not done:** a signed release (needs the owner's keystore).
+- **Not built:**
+  - register search, edit and delete;
+  - `.xlsx` export;
+  - a user admin screen;
+  - Wispr Flow on a real phone (not tested).

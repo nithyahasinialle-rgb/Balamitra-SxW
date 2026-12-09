@@ -86,7 +86,7 @@ Built on top of the Round 2 app; the original Today, Observe, Children and Insig
 
 More: [FINALE_GAP_ANALYSIS.md](FINALE_GAP_ANALYSIS.md) (what was built and what was deliberately not), [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) (what was tested and what was not), [COMPETITION_ANALYSIS.md](COMPETITION_ANALYSIS.md), [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
-Run the tests with `npm test` (36 tests, no extra dependencies).
+Run the tests with `npm test` (42 tests, no extra dependencies).
 
 ## Try this in two minutes
 

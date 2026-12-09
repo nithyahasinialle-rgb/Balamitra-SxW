@@ -35,6 +35,7 @@ const IN_WORDS = {
 function normalise(raw) {
   let s = String(raw || "").replace(/[०-९౦-౯]/g, (d) => DIGITS[d]).toLowerCase();
   s = s.replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim();
+  s = s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)\b/g, "$1 $2"); // "twenty-two"
   for (const w of Object.keys(IN_WORDS).sort((a, b) => b.length - a.length)) s = s.split(w).join(String(IN_WORDS[w]));
   const t = s.split(" "), out = [];
   for (let i = 0; i < t.length; i++) {
@@ -88,6 +89,49 @@ const READ_ONLY = new Set(["NAV", "NAV_REPORT", "NAV_TASKS", "FIND_PERSON", "QUE
 
 // ---------- people matching ----------
 const hasLatin = (s) => /[a-z]/.test(s);
+
+// ---------- Telugu / Devanagari name matching ----------
+// Dictation in Telugu or Hindi writes names in that script ("అనన్య", "अनन्या"), while most records hold
+// the Latin spelling ("Ananya"). A plain letter-by-letter transliteration plus a loose spelling key is
+// enough to match names; it is never used to change what is stored.
+// Both Unicode blocks share one layout, so one table (by offset from the block start) covers both.
+const IND_CONS = { 0x15: "k", 0x16: "kh", 0x17: "g", 0x18: "gh", 0x19: "n", 0x1a: "ch", 0x1b: "chh", 0x1c: "j", 0x1d: "jh", 0x1e: "ny", 0x1f: "t", 0x20: "th", 0x21: "d", 0x22: "dh", 0x23: "n", 0x24: "t", 0x25: "th", 0x26: "d", 0x27: "dh", 0x28: "n", 0x2a: "p", 0x2b: "ph", 0x2c: "b", 0x2d: "bh", 0x2e: "m", 0x2f: "y", 0x30: "r", 0x31: "r", 0x32: "l", 0x33: "l", 0x35: "v", 0x36: "sh", 0x37: "sh", 0x38: "s", 0x39: "h" };
+const IND_VOW = { 0x05: "a", 0x06: "aa", 0x07: "i", 0x08: "ii", 0x09: "u", 0x0a: "uu", 0x0b: "ri", 0x0e: "e", 0x0f: "e", 0x10: "ai", 0x12: "o", 0x13: "o", 0x14: "au" };
+const IND_SIGN = { 0x3e: "aa", 0x3f: "i", 0x40: "ii", 0x41: "u", 0x42: "uu", 0x43: "ri", 0x46: "e", 0x47: "e", 0x48: "ai", 0x4a: "o", 0x4b: "o", 0x4c: "au" };
+function translit(word) {
+  let out = "";
+  const ch = [...String(word)];
+  for (let i = 0; i < ch.length; i++) {
+    const cp = ch[i].codePointAt(0);
+    const base = cp >= 0x0900 && cp <= 0x097f ? 0x0900 : cp >= 0x0c00 && cp <= 0x0c7f ? 0x0c00 : null;
+    if (base === null) { out += ch[i]; continue; }
+    const o = cp - base;
+    if (IND_CONS[o]) {
+      out += IND_CONS[o];
+      let j = i + 1;
+      while (j < ch.length && ch[j].codePointAt(0) - base === 0x3c) j++; // nukta
+      const n = j < ch.length ? ch[j].codePointAt(0) - base : -1;
+      if (n === 0x4d) i = j; // virama: no vowel
+      else if (IND_SIGN[n]) { out += IND_SIGN[n]; i = j; }
+      else out += "a";
+    } else if (IND_VOW[o]) out += IND_VOW[o];
+    else if (o === 0x01 || o === 0x02) out += "n"; // candrabindu, anusvara
+    else if (o === 0x03) out += "h"; // visarga
+  }
+  return out;
+}
+const nameKey = (s) => String(s).toLowerCase().replace(/aa/g, "a").replace(/ee|ii/g, "i").replace(/oo|uu/g, "u").replace(/w/g, "v")
+  .replace(/([kgcjtdpb])h/g, "$1").replace(/sh/g, "s").replace(/(.)\1+/g, "$1").replace(/[^a-z]/g, "");
+/** Does a word written in Telugu or Devanagari match a Latin name? Case endings such as "-ని" / "-को" are allowed. */
+function indicMatches(token, latinName) {
+  const t = nameKey(translit(token)), a = nameKey(latinName);
+  if (a.length < 3 || t.length < 3) return false;
+  const trimA = (x) => x.replace(/a$/, "");
+  if (t === a || trimA(t) === trimA(a)) return true;
+  if (a.length >= 4 && t.startsWith(trimA(a)) && t.length - a.length <= 3) return true;
+  return a.length >= 5 && levenshtein(trimA(t), trimA(a)) <= 1;
+}
+const isIndic = (s) => /[ऀ-ॿఀ-౿]/.test(s);
 function people(db, user, today) {
   const out = [];
   const teacher = !can(user, "children:read:all");
@@ -110,6 +154,7 @@ function findPeople(list, text) {
       const first = alias.split(" ")[0];
       if (!hasLatin(first)) { if (text.includes(first)) { ok = true; break; } continue; }
       if (tokens.some((t) => t === first || (first.length >= 5 && t.length >= 4 && levenshtein(t, first) <= 1) || (t.length > first.length && t.startsWith(first) && /[^a-z]/.test(t.slice(first.length, first.length + 1) || " ")))) { ok = true; break; }
+      if (tokens.some((t) => isIndic(t) && indicMatches(t, first))) { ok = true; break; }
     }
     if (ok) hits.push(p);
   }
@@ -157,6 +202,8 @@ function itemsFrom(t) {
 function classify(t) {
   const noAbs = t.replace(new RegExp(K.absent.source, "g"), " "); // absent words must not look like attendance words
   if (K.report.test(t) && K.nav.test(t) || /^(?:monthly )?report$|monthly report|मासिक रिपोर्ट|నెలవారీ నివేదిక/.test(t)) return "NAV_REPORT";
+  // "Generate this month's nutrition distribution report" asks to SEE a report; it must not record a distribution.
+  if (K.report.test(t) && /\b(generate|create|prepare|make|view|get|download|print)\b|this month|last month|बनाओ|बनाएं|तैयार|दिखाओ|తయారు|చూపించు|ఇవ్వు/.test(t)) return "NAV_REPORT";
   if (K.tasks.test(t) && !K.nutrition.test(t.replace(/today/g, ""))) return "NAV_TASKS";
   if (K.query.test(t) && K.missingGrowth.test(t)) return "QUERY_MISSING_GROWTH";
   if (K.nav.test(t) && NAV_TARGETS.some(([re]) => re.test(t)) && !/\d/.test(t) && !K.visit.test(t) && !(K.reg.test(t) && K.preg.test(t) && !/\bregisters\b/.test(t))) return "NAV";
@@ -235,7 +282,9 @@ function parse(ctx, user, rawText, choices = {}) {
     const cands = [
       rawText.match(/(?:named|called|name is|name|नाम|పేరు)\s*[:\-]?\s*([\p{L}][\p{L}\p{M} ]{1,30}?)(?=\s*(?:,|\.|aged|age|from|village|due|expected|edd|उम्र|వయస్సు|$))/iu),
       rawText.match(new RegExp("register(?:ed)?\\s+(?:a\\s+)?(?:new\\s+)?(?:pregnant\\s+(?:woman|lady|mother|beneficiary)\\s+)?(" + W + "(?:\\s+" + W + "){0,2}?)" + END, "iu")),
-      rawText.match(new RegExp("pregnant\\s+(?:woman|lady|mother|beneficiary)\\s+(" + W + "(?:\\s+" + W + "){0,2}?)" + END, "iu"))
+      rawText.match(new RegExp("pregnant\\s+(?:woman|lady|mother|beneficiary)\\s+(" + W + "(?:\\s+" + W + "){0,2}?)" + END, "iu")),
+      // Telugu "లక్ష్మి అనే గర్భిణీ…", Hindi "लक्ष्मी नाम की गर्भवती…"
+      rawText.match(/([\p{L}][\p{L}\p{M}]+(?:\s+[\p{L}][\p{L}\p{M}]+)?)\s+(?:అనే|అనబడే|नाम की|नामक|नाम वाली)/u)
     ];
     const cleanName = (s) => { const w = String(s || "").trim().split(/\s+/); while (w.length && stop.test(w[0])) w.shift(); return w.join(" "); };
     const found = cands.map((m) => (m ? cleanName(m[1]) : "")).find(Boolean);

@@ -6,7 +6,7 @@ As of 9 Dec 2026, branch `main`. This file only claims what was actually run.
 
 | What | How | Result |
 |---|---|---|
-| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 36 tests, in-process server) | 36 pass |
+| API behaviour: auth, RBAC, age bands, maternal, birth transition, distribution, growth, preschool, visual, tasks, reports, commands | `npm test` (Node's built-in test runner, 42 tests since the 9 Dec final audit, in-process server) | 42 pass |
 | Teacher cannot reach maternal, growth, visual, distribution, CSV, pregnancy register, child creation | tests | 403 on each |
 | Teacher state contains no Aadhaar, growth or nutrition history | test | confirmed |
 | Age boundaries (35 vs 36 months, 71 vs 72) | unit checks while building | correct |
@@ -97,3 +97,20 @@ Changed: `server.js` (wiring, role projection, DOB-based age), `public/app.js` (
 ## Existing functionality
 
 Every original endpoint is still there. The ones that write now need a role. The original Today, Observe, Children and Insights tabs render for the worker as before; the Children list gained age badges and a filter, and "Add child" now asks for a date of birth instead of a typed age.
+
+## Final audit (9 Dec, evening)
+
+| What | How | Result |
+|---|---|---|
+| Age boundaries at 6 months, 3 years and 6 years, the day before and on the day, including the leap day and the 31st | Unit probe; server time zone set to IST, UTC and New York | Correct after two fixes (date-only DOB read as a calendar day; month-end change date) |
+| Dual-role user `staff.lakshmi` | Test and Chromium | Union of permissions; 7 tabs including Pre-school |
+| Login lock-out, security headers, JSON errors, prototype register ids | Tests | Pass |
+| A name containing an HTML tag | Chromium | Shown as text; no script runs |
+| Print / PDF of a register and the monthly report | Chromium print emulation and an A4 PDF render | Only the content prints; wide tables fit |
+| Voice examples 1–6, Telugu and Hindi names | Probe and tests | See QA_AUDIT_REPORT.md §4 |
+| Android APK | `gradlew assembleDebug assembleRelease`, `aapt dump badging`, `apksigner verify`, contents scan | Built and valid; **not installed** (no device or emulator) |
+
+**Not run in this pass:**
+- the offline queue (verified earlier the same day);
+- Wispr Flow itself;
+- anything on a physical phone.

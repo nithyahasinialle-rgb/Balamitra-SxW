@@ -39,7 +39,7 @@ Use this on purpose, as step 17, if there is time. It also saves you if the netw
 4. Turn Wi-Fi on. The chip changes to Syncing, then "Online, all synced". The register shows the record.
 5. Say: it works only after at least one online visit on that device, and the server restarts sign everyone out. Both are in the README.
 
-**If the app itself will not start**: play the recorded demo video from the Round 2 submission, then show the repository, `npm test` (36 passing tests) and the registers code. Do not improvise numbers.
+**If the app itself will not start**: play the recorded demo video from the Round 2 submission, then show the repository, `npm test` (42 passing tests) and the registers code. Do not improvise numbers.
 
 **If Wispr Flow misbehaves**: type the sentence. The box is an ordinary text box. Say so.
 

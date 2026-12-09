@@ -209,7 +209,7 @@ function mount(app, ctx) {
     const okAll = can(req.user, "registers:all"), okPre = can(req.user, "registers:preschool") && TEACHER_REGISTERS.includes(id);
     if (!okAll && !okPre) return res.status(403).json({ error: "Your role does not have access to this register.", code: "FORBIDDEN" });
     const defs = registerDefs(ctx, req.user, istDate());
-    if (!defs[id]) return res.status(404).json({ error: "Unknown register." });
+    if (!Object.prototype.hasOwnProperty.call(defs, id) || typeof defs[id] !== "function") return res.status(404).json({ error: "Unknown register." });
     const d = defs[id]();
     res.json({ id, ...d, columns: d.columns.map(([key, label]) => ({ key, label })), count: d.rows.length });
   });

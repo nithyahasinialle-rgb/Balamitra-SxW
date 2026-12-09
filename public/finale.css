@@ -86,3 +86,21 @@ html[lang="te"] .fin-wrap,html[lang="te"] .modal-card,html[lang="hi"] .fin-wrap,
 html[lang="te"] .fin-chip,html[lang="hi"] .fin-chip{padding-top:5px;padding-bottom:5px}
 @media (prefers-reduced-motion:reduce){.fin-item,.task,.fin-chip{transition:none}.fin-item:active,.task:active{transform:none}}
 #sync-chip{white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Print / Save as PDF (registers and monthly report) ---------- */
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff !important; }
+  .header-bar, .bottom-nav, nav, #toast-root, #sync-chip, .fin-chips, .fin-row button, .btn, #fin-fab, .fab, #login-gate { display: none !important; }
+  /* When a dialog (the monthly report) is open, print only the dialog. */
+  body:has(#modal-root:not(.hidden)) > *:not(#modal-root) { display: none !important; }
+  #modal-root:not(.hidden) { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+  #modal-root .modal-card { box-shadow: none !important; max-width: none !important; max-height: none !important; overflow: visible !important; border: 0 !important; }
+  .fin-table-wrap { overflow: visible !important; max-height: none !important; }
+  .fin-table { font-size: 9.5pt; width: 100% !important; min-width: 0 !important; table-layout: auto; }
+  .fin-table th, .fin-table td { white-space: normal !important; padding: 4px 5px !important; }
+  #cmd-fab, .cmd-fab { display: none !important; }
+  html, body, .app-shell, .main-content { overflow: visible !important; height: auto !important; max-width: none !important; }
+  .fin-table th, .fin-table td { border: 1px solid #999 !important; }
+}
+.bottom-nav.seven .nav-label{font-size:9px;letter-spacing:-.1px}.bottom-nav.seven .nav-svg{width:18px;height:18px}

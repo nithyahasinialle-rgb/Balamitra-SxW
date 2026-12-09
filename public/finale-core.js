@@ -19,6 +19,26 @@
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   BM.esc = esc;
+
+  // ---------- exports and printing ----------
+  // In the Balamitra Android app the page runs inside a WebView, which ignores file downloads and window.print().
+  // The app adds a small bridge (window.BalamitraAndroid) that shares the file or opens Android's print screen
+  // (which also offers "Save as PDF"). In a normal browser the usual download and print are used.
+  const bridge = () => (window.BalamitraAndroid && typeof window.BalamitraAndroid.shareFile === "function" ? window.BalamitraAndroid : null);
+  BM.isAndroidApp = !!bridge();
+  BM.saveFile = (name, text, mime) => {
+    const b = bridge();
+    if (b) { b.shareFile(String(name), String(text), String(mime || "text/plain")); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: mime || "text/plain" }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  BM.print = (title) => {
+    const b = bridge();
+    if (b && typeof b.print === "function") { b.print(String(title || document.title)); return; }
+    window.print();
+  };
   const opId = () => "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
   const emit = () => BM.listeners.forEach((f) => { try { f(); } catch (e) {} });
   BM.onChange = (f) => BM.listeners.push(f);

@@ -119,7 +119,7 @@ function mount(app, ctx) {
     const model = await analyse({ imageDataUrl: img, category: cat.id, ageMonths: child.ageMonths });
     steps.push({ step: "Automated image model", detail: model.available ? model.name : "Not enabled (no clinically validated model)" });
 
-    const ticked = (Array.isArray(b.features) ? b.features : []).filter((f) => cat.features.some((x) => x.id === f));
+    const ticked = [...new Set(Array.isArray(b.features) ? b.features : [])].filter((f) => cat.features.some((x) => x.id === f));
     const urgent = ticked.some((f) => (cat.features.find((x) => x.id === f) || {}).urgent);
     let outcome;
     if (!quality.ok) outcome = "IMAGE_QUALITY_INSUFFICIENT";

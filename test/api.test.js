@@ -289,3 +289,62 @@ test("pre-school attendance counts each child once and dates must be real", asyn
   assert.equal(r.status, 200); assert.equal(r.json.present, 1);
   assert.equal((await call("POST", "/api/growth", { token: W, body: { childId: "child_chitti", weightKg: 9.2, date: "2026-04-31" } })).status, 400);
 });
+
+// ---------- final audit (9 Dec) ----------
+const ageClass = require("../src/ageClass");
+const auth = require("../src/auth");
+test("age bands change exactly on the 6 month, 3 year and 6 year birthdays", () => {
+  const at = (dob, d) => ageClass.classify(dob, new Date(d + "T12:00:00")).ageCategory;
+  assert.equal(at("2026-06-09", "2026-12-08"), "CHILD_0_6M");
+  assert.equal(at("2026-06-09", "2026-12-09"), "CHILD_6M_3Y");
+  assert.equal(at("2023-12-09", "2026-12-08"), "CHILD_6M_3Y");
+  assert.equal(at("2023-12-09", "2026-12-09"), "CHILD_3_6Y");
+  assert.equal(at("2020-12-09", "2026-12-08"), "CHILD_3_6Y");
+  assert.equal(at("2020-12-09", "2026-12-09"), "ABOVE_6Y");
+  // A child born on 31 Aug turns 6 months on 1 Mar, and the predicted change date agrees.
+  assert.equal(ageClass.nextTransition("2025-08-31", new Date("2026-02-28T12:00:00")).date, "2026-03-01");
+});
+test("one user can hold both roles and gets the union of permissions", async () => {
+  const r = await call("POST", "/api/auth/login", { body: { username: "staff.lakshmi", password: "balamitra-demo" } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.user.roles, ["ANGANWADI_WORKER", "PREPRIMARY_TEACHER"]);
+  const tok = r.json.token;
+  assert.equal((await call("GET", "/api/maternal", { token: tok })).status, 200);
+  assert.equal((await call("GET", "/api/preschool", { token: tok })).status, 200);
+  const s = (await call("GET", "/api/state", { token: tok })).json;
+  assert.ok(s.children.some((c) => c.ageCategory !== "CHILD_3_6Y"), "sees all age groups");
+});
+test("repeated wrong passwords lock the user ID", async () => {
+  auth.resetLoginFailures();
+  for (let i = 0; i < 5; i++) assert.equal((await call("POST", "/api/auth/login", { body: { username: "teacher.sunitha", password: "x" + i } })).status, 401);
+  const locked = await call("POST", "/api/auth/login", { body: { username: "teacher.sunitha", password: "balamitra-demo" } });
+  assert.equal(locked.status, 429); assert.equal(locked.json.code, "LOCKED");
+  assert.equal((await call("POST", "/api/auth/login", { body: { username: "aww.padmavathi", password: "balamitra-demo" } })).status, 200, "other users unaffected");
+  auth.resetLoginFailures();
+});
+test("hardening: security headers, JSON errors without paths, no prototype keys", async () => {
+  const h = await call("GET", "/api/health");
+  assert.equal(h.headers.get("x-powered-by"), null);
+  assert.equal(h.headers.get("x-content-type-options"), "nosniff");
+  assert.match(h.headers.get("content-security-policy") || "", /frame-ancestors 'self'/);
+  const bad = await fetch(require("./helpers").baseUrl() + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: "{not json" });
+  assert.equal(bad.status, 400);
+  const body = await bad.text();
+  assert.doesNotMatch(body, /node_modules|at \w+ \(|[A-Z]:\\/);
+  assert.equal(JSON.parse(body).error, "The request was not valid JSON.");
+  for (const id of ["__proto__", "constructor", "toString"]) assert.equal((await call("GET", "/api/registers/" + id, { token: W })).status, 404, id);
+});
+test("Poshan CSV leaves unmeasured children blank instead of inventing a weight", async () => {
+  await call("POST", "/api/children", { token: W, body: { name: "Nomeasure Kid", dob: "2023-03-03" } });
+  const line = (await call("GET", "/api/poshan-csv", { token: W })).text.split("\n").find((l) => l.includes("Nomeasure Kid"));
+  assert.ok(line); assert.doesNotMatch(line, /12\.5|,92/); assert.match(line, /Not measured/);
+});
+test("voice: Telugu and Hindi names match, hyphenated numbers and report requests parse", async () => {
+  assert.equal(classify(normalise("Generate this month's report")), "NAV_REPORT");
+  assert.match(normalise("Twenty-two children attended"), /22/);
+  for (const text of ["అనన్య బరువు 8.4 కిలోలు", "अनन्या का वजन 8.4 किलो"]) {
+    const p = (await call("POST", "/api/commands/parse", { token: W, body: { text } })).json;
+    assert.equal(p.intent, "RECORD_GROWTH", text);
+    assert.ok(JSON.stringify(p).includes("Ananya"), text);
+  }
+});

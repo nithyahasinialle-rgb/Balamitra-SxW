@@ -29,34 +29,58 @@ const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "balamitra-demo";
 const QUICK = process.env.DEMO_QUICK_LOGIN !== "false";
 
 function hash(pw, salt) { return crypto.scryptSync(pw, salt, 32).toString("hex"); }
-function makeUser(id, role, name, awc) {
+/** A user holds one or more roles (a small centre may have one person doing both jobs). Permissions are the union. */
+function makeUser(id, roles, name, awc) {
   const salt = crypto.randomBytes(8).toString("hex");
-  return { id, role, name, awcCode: awc, salt, hash: hash(DEMO_PASSWORD, salt), sample: true };
+  const list = [].concat(roles);
+  return { id, roles: list, role: list.join("+"), name, awcCode: awc, salt, hash: hash(DEMO_PASSWORD, salt), sample: true };
 }
+const roleLabel = (u) => u.roles.map((r) => ROLES[r].label).join(" + ");
+const permsOf = (u) => [...new Set(u.roles.flatMap((r) => ROLES[r].perms))];
 
 const users = [
   makeUser("aww.padmavathi", "ANGANWADI_WORKER", "Smt. Padmavathi", "3601050201"),
-  makeUser("teacher.sunitha", "PREPRIMARY_TEACHER", "Smt. Sunitha", "3601050201")
+  makeUser("teacher.sunitha", "PREPRIMARY_TEACHER", "Smt. Sunitha", "3601050201"),
+  makeUser("staff.lakshmi", ["ANGANWADI_WORKER", "PREPRIMARY_TEACHER"], "Smt. Lakshmi (both roles)", "3601050201")
 ];
 
 const sessions = new Map(); // token -> { userId, exp }
 const TTL = 12 * 3600 * 1000;
 
 function publicUser(u) {
-  return { id: u.id, role: u.role, roleLabel: ROLES[u.role].label, name: u.name, awcCode: u.awcCode, perms: ROLES[u.role].perms };
+  return { id: u.id, role: u.role, roles: u.roles, roleLabel: roleLabel(u), name: u.name, awcCode: u.awcCode, perms: permsOf(u) };
 }
 function issue(u) {
   const token = crypto.randomBytes(24).toString("hex");
   sessions.set(token, { userId: u.id, exp: Date.now() + TTL });
   return { token, user: publicUser(u) };
 }
-function login(username, password) {
-  const u = users.find((x) => x.id === String(username || "").trim().toLowerCase());
-  if (!u) return null;
-  const a = Buffer.from(hash(String(password || ""), u.salt), "hex");
-  const b = Buffer.from(u.hash, "hex");
-  return a.length === b.length && crypto.timingSafeEqual(a, b) ? issue(u) : null;
+// Repeated wrong passwords lock that user ID for a while, so a password cannot be guessed at speed.
+const FAIL_LIMIT = 5, FAIL_WINDOW = 10 * 60 * 1000, LOCK_MS = 10 * 60 * 1000;
+const failures = new Map(); // userId -> { count, first, lockedUntil }
+function lockedFor(id) {
+  const f = failures.get(id);
+  return f && f.lockedUntil > Date.now() ? Math.ceil((f.lockedUntil - Date.now()) / 60000) : 0;
 }
+function login(username, password) {
+  const id = String(username || "").trim().toLowerCase().slice(0, 80);
+  const mins = lockedFor(id);
+  if (mins) return { locked: true, minutes: mins };
+  const u = users.find((x) => x.id === id);
+  // Hash even for an unknown ID so response time does not reveal which IDs exist.
+  const a = Buffer.from(hash(String(password || ""), u ? u.salt : "0000000000000000"), "hex");
+  const ok = !!u && a.length === Buffer.from(u.hash, "hex").length && crypto.timingSafeEqual(a, Buffer.from(u.hash, "hex"));
+  if (ok) { failures.delete(id); return issue(u); }
+  const now = Date.now();
+  const f = failures.get(id);
+  const cur = f && now - f.first < FAIL_WINDOW ? f : { count: 0, first: now, lockedUntil: 0 };
+  cur.count += 1;
+  if (cur.count >= FAIL_LIMIT) cur.lockedUntil = now + LOCK_MS;
+  failures.set(id, cur);
+  if (failures.size > 5000) failures.clear(); // bound memory against ID spraying
+  return null;
+}
+const resetLoginFailures = () => failures.clear();
 function quickLogin(role) {
   if (!QUICK) return null;
   const u = users.find((x) => x.role === role);
@@ -89,4 +113,4 @@ function logout(req) {
   if (h.startsWith("Bearer ")) sessions.delete(h.slice(7));
 }
 
-module.exports = { ROLES, users, login, quickLogin, logout, authenticate, need, can, userFromReq, quickEnabled: QUICK, demoUsers: users.map((u) => ({ id: u.id, role: u.role, roleLabel: ROLES[u.role].label, name: u.name })) };
+module.exports = { ROLES, users, login, quickLogin, logout, authenticate, need, can, userFromReq, resetLoginFailures, quickEnabled: QUICK, demoUsers: users.map((u) => ({ id: u.id, role: u.role, roleLabel: roleLabel(u), name: u.name })) };

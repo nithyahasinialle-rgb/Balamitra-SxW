@@ -2,3 +2,10 @@ node_modules/
 .env
 data/runtime-db.json
 .DS_Store
+
+# Android build outputs (the APK itself is kept in release/)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+.playwright-mcp/

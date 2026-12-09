@@ -16,6 +16,20 @@ const { validDate } = require("./src/maternal");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+app.disable("x-powered-by");
+
+// Basic hardening headers. The CSP only blocks framing, plugins and base-URL tricks: the existing UI uses
+// inline handlers, so a strict script policy would break it.
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()",
+    "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+  });
+  next();
+});
 
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -56,6 +70,7 @@ app.use("/api", auth.authenticate);
 
 app.post("/api/auth/login", (req, res) => {
   const out = auth.login((req.body || {}).username, (req.body || {}).password);
+  if (out && out.locked) return res.status(429).json({ error: `Too many wrong passwords. Try again in ${out.minutes} minute${out.minutes === 1 ? "" : "s"}.`, code: "LOCKED" });
   if (!out) return res.status(401).json({ error: "Wrong user ID or password." });
   audit(db, out.user, "LOGIN", "session", out.user.id, "Signed in", { via: "password" });
   res.json(out);
@@ -398,9 +413,10 @@ app.get("/api/poshan-csv", auth.need("csv:export"), (req, res) => {
     const latestG = db.growthObservations
       .filter((g) => g.childId === c.id)
       .sort((a, b) => b.timestampEpochMs - a.timestampEpochMs)[0];
-    const w = latestG ? latestG.weightKg : 12.5;
-    const h = latestG && latestG.heightCm ? latestG.heightCm : 92.0;
-    const who = computeWhoZScoreProxy(c.ageYears, w, h, c.ageMonths);
+    // No measurement on record means blank cells, never a made-up placeholder weight or height.
+    const w = latestG && latestG.weightKg != null ? latestG.weightKg : "";
+    const h = latestG && latestG.heightCm ? latestG.heightCm : "";
+    const who = w === "" ? { category: "Not measured" } : computeWhoZScoreProxy(c.ageYears, w, h || null, c.ageMonths);
     const thr = c.ageCategory === "CHILD_6M_3Y" ? "Yes" : "No";
     const hcm = c.ageCategory === "CHILD_3_6Y" ? "Yes" : "No";
     return `${csvCell(c.enrollmentId)},${csvCell(c.name)},${c.ageMonths},${c.gender === "F" ? "Female" : "Male"},${csvCell(c.fatherName)},${csvCell(c.motherName)},${csvCell(c.aadhaarLast4)},${w},${h},${who.category},${thr},${hcm},Verified`;
@@ -421,6 +437,13 @@ require("./src/registers").mount(app, ctx);
 require("./src/commands").mount(app, ctx);
 
 app.use("/api", (req, res) => res.status(404).json({ error: "Unknown API route." }));
+// Errors are answered as short JSON. Stack traces and file paths stay in the server log.
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error(err);
+  const msg = err.type === "entity.too.large" ? "That upload is too large." : err.type === "entity.parse.failed" ? "The request was not valid JSON." : status >= 500 ? "Something went wrong on the server." : "The request could not be processed.";
+  res.status(status).json({ error: msg });
+});
 
 if (require.main === module) app.listen(PORT, () => {
   console.log(`Balamitra Anganwadi Co-Pilot running on http://localhost:${PORT}`);

@@ -1,0 +1,53 @@
+plugins {
+    id "com.android.application"
+}
+
+// Release signing is used only when a keystore is supplied through environment variables.
+// No signing secret is stored in this repository.
+def ks = System.getenv("BALAMITRA_KEYSTORE")
+
+android {
+    namespace "org.balamitra.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "org.balamitra.app"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+        // Optional server address pre-filled on the start screen, set at build time. Not a secret.
+        buildConfigField "String", "DEFAULT_SERVER_URL", "\"${(System.getenv("BALAMITRA_SERVER_URL") ?: "").replace('"', '')}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (ks) {
+            release {
+                storeFile file(ks)
+                storePassword System.getenv("BALAMITRA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("BALAMITRA_KEY_ALIAS")
+                keyPassword System.getenv("BALAMITRA_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}

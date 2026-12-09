@@ -18,6 +18,7 @@
     } else {
       if (tab === "mothers") return mothers(root, target);
       if (tab === "registers") return registers(root, target);
+      if (tab === "preschool") return preschool(root);
     }
   };
 
@@ -209,11 +210,12 @@
       const r = regId ? await api("GET", "/api/registers/" + regId) : null;
       root.innerHTML = wrap(`<div class="fin-h"><div><h2>Registers</h2><p class="fin-sub">One entry updates every register and the monthly report. These are views of the same records.</p></div><button class="btn btn-dark btn-sm" id="rg-report">Monthly report</button></div>
         <div class="fin-chips" role="tablist" aria-label="Registers">${regs.map((x) => `<button role="tab" class="fin-chip ${x.id === regId ? "active" : ""}" data-r="${x.id}" aria-selected="${x.id === regId}">${esc(x.label)}</button>`).join("")}</div>
-        ${r && r.ok ? `<div class="fin-h"><strong>${esc(r.json.title)} <span class="fin-note">(${r.json.count})</span> ${r.json.sensitive ? '<span class="tag sens">sensitive</span>' : ""}</strong><button class="btn btn-outline btn-sm" id="rg-csv">Download CSV</button></div><div class="fin-note">${esc(r.json.note)}</div>${offlineNote(r)}
+        ${r && r.ok ? `<div class="fin-h"><strong>${esc(r.json.title)} <span class="fin-note">(${r.json.count})</span> ${r.json.sensitive ? '<span class="tag sens">sensitive</span>' : ""}</strong><span class="fin-row" style="gap:6px;"><button class="btn btn-outline btn-sm" id="rg-csv">${BM.isAndroidApp ? "Share CSV" : "Download CSV"}</button><button class="btn btn-outline btn-sm" id="rg-print">Print / PDF</button></span></div><div class="fin-note">${esc(r.json.note)}</div>${offlineNote(r)}
         <div class="fin-table-wrap"><table class="fin-table"><thead><tr>${r.json.columns.map((c) => `<th scope="col">${esc(c.label)}</th>`).join("")}</tr></thead><tbody>${r.json.rows.map((row) => `<tr class="${row.flag ? "flag" : ""}">${r.json.columns.map((c) => `<td>${esc(row[c.key] ?? "")}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${r.json.columns.length}">No entries yet.</td></tr>`}</tbody></table></div>` : errBox(r ? r.json.error || "Could not load this register." : "No registers available.")}`);
       root.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { regId = b.dataset.r; draw(); }));
       $("#rg-report", root).onclick = () => report();
       const csv = $("#rg-csv", root); if (csv) csv.onclick = () => downloadCsv(r.json);
+      const pr = $("#rg-print", root); if (pr) pr.onclick = () => BM.print(`Balamitra ${r.json.title} ${FIN.today()}`);
     };
     await draw();
     if (target && target.report) report();
@@ -221,7 +223,7 @@
   function downloadCsv(d) {
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const text = [d.columns.map((c) => q(c.label)).join(","), ...d.rows.map((row) => d.columns.map((c) => q(row[c.key])).join(","))].join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = `balamitra-${d.id}-${FIN.today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    BM.saveFile(`balamitra-${d.id}-${FIN.today()}.csv`, text, "text/csv");
   }
   async function report(lang) {
     lang = lang || (["te", "hi"].includes(appState.lang) ? appState.lang : "en");
@@ -234,8 +236,9 @@
       <div class="card">${d.summary.map((s) => `<p style="margin:0 0 6px;font-size:13.5px;">${esc(s)}</p>`).join("")}</div>
       <div class="fin-note">${esc(d.basis)} Sample data.</div>
       ${["maternal", "nutrition", "growth", "homeVisits", "healthCoordination", "referrals", "visualObservations", "preschool"].filter((k) => d[k]).map((k) => `<div><strong style="font-size:12.5px;">${esc(k.replace(/([A-Z])/g, " $1"))}</strong><table class="fin-table" style="margin-top:3px;"><tbody>${kv(Object.fromEntries(Object.entries(d[k]).filter(([kk]) => kk !== "note" && kk !== "byGroup")))}</tbody></table>${d[k].note ? `<div class="fin-note">${esc(d[k].note)}</div>` : ""}</div>`).join("")}
-      <button class="btn btn-dark" onclick="closeModal()">Close</button>`);
+      <div class="fin-row"><button class="btn btn-outline" id="rep-print">Print / PDF</button><button class="btn btn-dark" onclick="closeModal()">Close</button></div>`);
     document.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => report(b.dataset.l)));
+    const rp = document.getElementById("rep-print"); if (rp) rp.onclick = () => BM.print(`Balamitra monthly report ${d.month}`);
   }
 
   // ================= PRE-SCHOOL (teacher) =================

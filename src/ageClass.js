@@ -23,7 +23,8 @@ function iso(d) {
 
 function parseDob(dob) {
   if (!dob) return null;
-  const d = dob instanceof Date ? dob : new Date(dob);
+  // A plain YYYY-MM-DD is a calendar day, read at local noon so no server time zone can shift it by a day.
+  const d = dob instanceof Date ? dob : /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(dob + "T12:00:00") : new Date(dob);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -71,7 +72,10 @@ function nextTransition(dob, now = new Date()) {
     (months < programme.ageBands[programme.ageBands.length - 1].toMonths ? null : null);
   const boundary = next ? next.fromMonths : (months < 72 ? 72 : null);
   if (boundary == null) return null;
-  const t = new Date(d.getFullYear(), d.getMonth() + boundary, d.getDate());
+  // Same rule as ageInMonths: a child born on the 31st turns N months on the 1st of the following month
+  // when the target month is shorter (not on the 3rd, which plain Date overflow would give).
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + boundary + 1, 0).getDate();
+  const t = d.getDate() <= lastDay ? new Date(d.getFullYear(), d.getMonth() + boundary, d.getDate()) : new Date(d.getFullYear(), d.getMonth() + boundary + 1, 1);
   return { date: iso(t), toCategory: next ? next.id : ABOVE_BAND.id };
 }
 

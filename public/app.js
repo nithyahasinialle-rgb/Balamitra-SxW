@@ -437,10 +437,10 @@ function renderTodayTab() {
     <div class="section-label">${t("priorityTitle")} (${priorityChildren.length})</div>
     ${priorityChildren.map((c) => `
       <div class="card child-card priority-child-card" data-child-id="${c.id}">
-        <div class="avatar ${c.gender === "F" ? "avatar-f" : "avatar-m"}">${c.name[0]}</div>
+        <div class="avatar ${c.gender === "F" ? "avatar-f" : "avatar-m"}">${BM.esc(c.name[0])}</div>
         <div style="flex:1;">
           <div class="row-center" style="flex-wrap:wrap;gap:5px;">
-            <strong style="font-size:14px;">${c.name}</strong>
+            <strong style="font-size:14px;">${BM.esc(c.name)}</strong>
             <span class="badge badge-gray">${c.ageLabel || c.ageYears + "y"} • ${c.gender}</span>
             ${c.whoMetrics?.category !== "Normal" ? `<span class="badge badge-red">${c.whoMetrics.category}</span>` : ""}
           </div>
@@ -492,7 +492,7 @@ function renderObserveTab() {
         <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;">Select Child (or auto-detect from voice):</div>
         <div class="chip-row">
           <button class="chip obs-child-chip ${appState.observeChildId === "" ? "active" : ""}" data-cid="">Auto-Detect</button>
-          ${appState.children.map((c) => `<button class="chip obs-child-chip ${appState.observeChildId === c.id ? "active" : ""}" data-cid="${c.id}">${c.name} (${c.ageYears}y)</button>`).join("")}
+          ${appState.children.map((c) => `<button class="chip obs-child-chip ${appState.observeChildId === c.id ? "active" : ""}" data-cid="${c.id}">${BM.esc(c.name)} (${c.ageYears}y)</button>`).join("")}
         </div>
       </div>
 
@@ -529,7 +529,7 @@ function renderObserveTab() {
             <label style="font-weight:700;">${t("childProfileLbl")}</label>
             <select id="ext-child-id" class="select" style="margin-top:3px;">
               <option value="">+ Enroll New Child (${p.extractedName || "Unnamed"})</option>
-              ${appState.children.map((c) => `<option value="${c.id}" ${p.matchedChildId === c.id ? "selected" : ""}>${c.name} (${c.ageYears}y • ${c.enrollmentId})</option>`).join("")}
+              ${appState.children.map((c) => `<option value="${c.id}" ${p.matchedChildId === c.id ? "selected" : ""}>${BM.esc(c.name)} (${c.ageYears}y • ${c.enrollmentId})</option>`).join("")}
             </select>
           </div>
           <div class="grid-2">
@@ -780,10 +780,10 @@ function renderChildrenTab() {
       </div>
     ` : filtered.map((c, idx) => `
       <div class="card child-card child-row-btn" data-child-id="${c.id}">
-        <div class="avatar ${c.gender === "F" ? "avatar-f" : "avatar-m"}">${c.name[0]}</div>
+        <div class="avatar ${c.gender === "F" ? "avatar-f" : "avatar-m"}">${BM.esc(c.name[0])}</div>
         <div style="flex:1;">
           <div class="row-center" style="flex-wrap:wrap;gap:5px;">
-            <strong style="font-size:14.5px;">${c.name}</strong>
+            <strong style="font-size:14.5px;">${BM.esc(c.name)}</strong>
             <span class="badge badge-gray">${c.ageLabel || c.ageYears + "y"} • ${c.gender}</span>
             ${c.ageCategory === "CHILD_0_6M" ? `<span class="badge badge-gray">Breastfeeding age</span>` : c.ageYears < 3 ? `<span class="badge badge-blue">THR</span>` : `<span class="badge badge-green">HCM</span>`}
             ${c.whoMetrics?.category !== "Normal" ? `<span class="badge badge-red">${c.whoMetrics.category}</span>` : ""}
@@ -792,8 +792,8 @@ function renderChildrenTab() {
           <div style="font-size:11px;color:var(--blue);font-weight:600;margin-top:4px;">
             ${t("enrolledPrefix")}: ${formatDate(c.createdAtEpochMs)} • Reg #${idx + 1}
           </div>
-          <div style="font-size:11px;color:var(--muted);">${c.fatherName} / ${c.motherName}</div>
-          <div style="font-size:10px;color:var(--subtle);margin-top:1px;">${c.enrollmentId} • ${c.villageWard} • Aadhaar •••• ${c.aadhaarLast4}</div>
+          <div style="font-size:11px;color:var(--muted);">${BM.esc(c.fatherName)} / ${BM.esc(c.motherName)}</div>
+          <div style="font-size:10px;color:var(--subtle);margin-top:1px;">${c.enrollmentId} • ${BM.esc(c.villageWard)} • Aadhaar •••• ${c.aadhaarLast4}</div>
         </div>
         ${svg("chevronRight", 16)}
       </div>
@@ -843,15 +843,15 @@ function renderChildStory(c) {
 
     <div class="card">
       <div class="row-center">
-        <div class="avatar ${c.gender === "F" ? "avatar-f" : "avatar-m"}" style="width:50px;height:50px;font-size:19px;">${c.name[0]}</div>
+        <div class="avatar ${c.gender === "F" ? "avatar-f" : "avatar-m"}" style="width:50px;height:50px;font-size:19px;">${BM.esc(c.name[0])}</div>
         <div>
           <div class="row-center">
-            <strong style="font-size:17px;">${c.name}</strong>
+            <strong style="font-size:17px;">${BM.esc(c.name)}</strong>
             <span class="badge badge-gray">${c.ageLabel || c.ageYears + "y"} • ${c.gender}</span>
           </div>
-          <div style="font-size:11.5px;color:var(--muted);">${c.fatherName} • ${c.motherName}</div>
+          <div style="font-size:11.5px;color:var(--muted);">${BM.esc(c.fatherName)} • ${BM.esc(c.motherName)}</div>
           ${c.specialNeedsTitle ? `<div style="margin-top:4px;"><span class="badge badge-gold">${c.specialNeedsTitle}</span></div>` : ""}
-          <div style="font-size:11px;color:var(--blue);font-weight:600;margin-top:4px;">${t("enrolledPrefix")}: ${formatDate(c.createdAtEpochMs)} • ${c.villageWard}</div>
+          <div style="font-size:11px;color:var(--blue);font-weight:600;margin-top:4px;">${t("enrolledPrefix")}: ${formatDate(c.createdAtEpochMs)} • ${BM.esc(c.villageWard)}</div>
           <div style="font-size:10.5px;color:var(--green);font-weight:600;">${c.ageCategory === "CHILD_0_6M" ? "Breast milk only (no THR under 6 months)" : c.ageYears < 3 ? "Take Home Ration (THR - Balamrutham)" : "Hot Cooked Meal (HCM - Rice, Dal, Egg)"}</div>
         </div>
       </div>
@@ -996,7 +996,7 @@ function bindChildStoryEvents(c) {
   document.getElementById("btn-what-changed").onclick = () => {
     openModal(`
       <div class="row-between">
-        <strong class="row-center" style="font-size:14px;">${svg("compare", 15)} ${t("whatChangedTitle")} — ${c.name}</strong>
+        <strong class="row-center" style="font-size:14px;">${svg("compare", 15)} ${t("whatChangedTitle")} — ${BM.esc(c.name)}</strong>
         <button class="btn btn-outline btn-sm" onclick="closeModal()">${svg("x", 14)}</button>
       </div>
       <div class="card card-gold"><p style="font-size:12.5px;">${c.whatChanged}</p></div>
@@ -1034,7 +1034,7 @@ function bindChildStoryEvents(c) {
   document.getElementById("btn-do-activity").onclick = () => {
     openModal(`
       <div class="row-between">
-        <strong style="font-size:14px;">Record Activity Outcome (${c.name})</strong>
+        <strong style="font-size:14px;">Record Activity Outcome (${BM.esc(c.name)})</strong>
         <button class="btn btn-outline btn-sm" onclick="closeModal()">${svg("x", 14)}</button>
       </div>
       <div style="font-size:12px;color:var(--muted);">Activity: <strong>${c.recommendedActivity.title}</strong></div>
@@ -1214,18 +1214,14 @@ async function openPoshanModal() {
       <strong class="row-center" style="font-size:14px;">${svg("file", 15)} Official Poshan Tracker CSV</strong>
       <button class="btn btn-outline btn-sm" onclick="closeModal()">${svg("x", 14)}</button>
     </div>
-    <div class="csv-box">${csv}</div>
+    <div class="csv-box">${BM.esc(csv)}</div>
     <div class="grid-2">
-      <button class="btn btn-primary" id="btn-dl-csv">${svg("download", 14)} Download .csv</button>
+      <button class="btn btn-primary" id="btn-dl-csv">${svg("download", 14)} ${BM.isAndroidApp ? "Share .csv" : "Download .csv"}</button>
       <button class="btn btn-dark" id="btn-copy-csv">${svg("copy", 14)} Copy CSV</button>
     </div>
   `);
   document.getElementById("btn-dl-csv").onclick = () => {
-    const blob = new Blob([csv], { type: "text/csv" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "Poshan_Tracker_Bachupally_1.csv";
-    a.click();
+    BM.saveFile("Poshan_Tracker_Bachupally_1.csv", csv, "text/csv");
   };
   document.getElementById("btn-copy-csv").onclick = () => {
     navigator.clipboard.writeText(csv);
@@ -1239,9 +1235,9 @@ function openAttendanceModal() {
     return `
       <div class="row-between att-row" data-id="${c.id}" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:${present ? "#F9FDF9" : "#FDF7F7"}">
         <div>
-          <strong style="font-size:12.5px;">${c.name} (${c.ageYears}y)</strong>
+          <strong style="font-size:12.5px;">${BM.esc(c.name)} (${c.ageYears}y)</strong>
           <span class="badge ${c.ageYears < 3 ? "badge-blue" : "badge-green"}">${c.ageYears < 3 ? "THR" : "HCM"}</span>
-          <div style="font-size:10px;color:var(--muted);">${c.villageWard}</div>
+          <div style="font-size:10px;color:var(--muted);">${BM.esc(c.villageWard)}</div>
         </div>
         <span class="badge ${present ? "badge-green" : "badge-red"}">${present ? "Present" : "Absent"}</span>
       </div>

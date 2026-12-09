@@ -1,0 +1,8 @@
+node_modules
+.git
+android
+release
+.playwright-mcp
+.claude
+data/runtime-db.json
+.env
