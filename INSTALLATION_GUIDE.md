@@ -1,10 +1,8 @@
 # Installation guide
 
-Balamitra has two parts:
-1. **The server**: Node.js, holding all records.
-2. **The app**: any modern browser, or the Balamitra Android app.
-
-The Android app holds no records; it connects to a server.
+Balamitra can be used in two ways:
+1. **The Android app**: standalone. Everything runs and is stored on the phone. No server, no internet.
+2. **The server version**: Node.js, used from any browser. One shared set of records for several devices.
 
 ## 1. Run the server
 
@@ -56,7 +54,7 @@ Open the server address in Chrome on a phone or computer.
   - Windows may ask to allow Node or Docker through the firewall. Allow it on private networks.
 - Chrome can "Add to Home screen" to install it as a web app.
 
-## 3. Install the Android app
+## 3. Install the Android app (standalone)
 
 1. Copy `release/Balamitra.apk` to the phone (USB, Drive or WhatsApp to yourself), or install it from a computer:
    ```powershell
@@ -64,31 +62,34 @@ Open the server address in Chrome on a phone or computer.
    ```
 2. On the phone, allow "Install unknown apps" for the app you open the file with, then tap the APK.
    - This is a debug-signed build; Play Protect may warn about an unknown developer.
-3. Open **Balamitra**. Enter the server address (for example `192.168.1.20:3000`) and tap **Connect**.
-   - The app checks the address answers as a Balamitra server and remembers it.
-4. Sign in.
+3. Open **Balamitra** and sign in. The demo accounts are on the sign-in screen.
 
-**Requirements:** Android 7.0 or later. The phone must reach the server (same Wi-Fi, or a public HTTPS address).
+**Requirements:** Android 7.0 or later. No server, Wi-Fi or internet is needed.
+
+### Records
+
+- Records are kept on the phone, in the app's private storage, and stay after the app is closed.
+- Each phone has its own records. Phones do not share records with each other; that needs the server version.
+- Uninstalling the app or clearing its storage deletes the records.
+- "Reload sample data" in the account menu resets them to the demo data.
 
 ### Inside the app
 
-- **Voice:** use the keyboard's mic or the Wispr Flow Bubble in the command box. The web app's own mic button is not available inside the app.
+- **Voice:** use the keyboard's mic or the Wispr Flow Bubble in the command box. Wispr Flow needs internet; the rest of the app does not. The web version's own mic button is not shown in the app.
 - **Share CSV** saves the file to Downloads/Balamitra and opens the share sheet.
 - **Print / PDF** opens Android's print screen; choose "Save as PDF" to keep a copy.
 - **Observe:** the camera opens for photo observation. Allow the camera when asked.
-- **Back** returns to the previous screen, then the start screen.
 
-## 4. At the finale (no internet needed)
+## 4. At the finale
 
-1. Laptop: `docker compose up`. Note the laptop's IPv4 address.
-2. Phone: join the same Wi-Fi (or the laptop's hotspot) and open Balamitra at `<laptop address>:3000`.
-3. If the venue Wi-Fi isolates devices, use the laptop's or phone's hotspot instead.
-
-Wispr Flow needs internet on the phone. Without it, type, or use the keyboard's own voice input.
+- **The phone app needs nothing else.** Install the APK and open it.
+- **For the browser or server version on a laptop:**
+  1. Run `docker compose up` and open `http://localhost:3000`.
+  2. Phones on the same Wi-Fi can open `http://<laptop address>:3000` in Chrome.
 
 ## 5. Build the APK yourself
 
-You need JDK 17+ and the Android SDK (platform 36, build-tools 36). `android/local.properties` must point to the SDK, for example `sdk.dir=C:/android_sdk`.
+You need JDK 17+, Node.js 18+ and the Android SDK (platform 36, build-tools 36). `android/local.properties` must point to the SDK, for example `sdk.dir=C:/android_sdk`. Gradle first runs `node scripts/build-mobile.js`, which packs `public/`, `server.js` and `src/` into the app.
 
 ```powershell
 cd android; .\gradlew.bat assembleDebug

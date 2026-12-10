@@ -1,10 +1,10 @@
-Balamitra.apk
+Balamitra.apk (standalone: runs and stores everything on the phone, no server needed)
 package: org.balamitra.app
-version: 1.0.0 (code 1)
+version: 1.1.0 (code 2)
 minSdk 24, targetSdk 36, compileSdk 36
 build type: debug (signed with the Android debug certificate, APK Signature Scheme v2)
-size: 158759 bytes
-sha256: 8269fa53c69d33dbef8240aa3734c6cfa789fdf0a344be19a2ff56d20074f559
-built: 2026-12-09 22:55 IST
+size: 973461 bytes
+sha256: 40cfcddbaed6502c210e1ffd8735af411ca8dad8b69cdb652e70cf993a72db0b
+built: 2026-12-10 12:07 IST
 installation on a device: NOT verified (no device or emulator available)
 see FINAL_RELEASE_REPORT.md

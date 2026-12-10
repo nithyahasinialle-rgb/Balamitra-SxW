@@ -43,7 +43,7 @@ Legend: **Full** = built and tested here. **Partial** = works, with a stated lim
 | PWA install | Partial | Manifest and service worker present. Not tested on a physical phone here. |
 | Wispr Personal Dictionary and Snippets | Documented | Setup guide only. Cannot be imported by the app. See [WISPR_INTEGRATION_STATUS.md](WISPR_INTEGRATION_STATUS.md). |
 | Wispr MCP integration | **Not built, on purpose** | Read-only access to meeting notes. No use for this app. |
-| Android app | Built, **not installed on a device** | Native WebView shell in `android/`, debug-signed `release/Balamitra.apk` (155 KB). Validated with aapt and apksigner; no device or emulator was available. See [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md). |
+| Android app | Built, **not installed on a device** | Standalone: the web app and the server code run on the phone, with records stored on the phone, and no server or internet needed. Debug-signed `release/Balamitra.apk` (951 KB). Validated with aapt and apksigner, and tested in Chromium without a server. No device or emulator was available. Phones do not sync with each other. See [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md). |
 | iOS app | **Missing, not claimed** | The web app works in Safari. |
 | Server-side persistence across restarts | Partial | Optional `DATA_FILE`, enabled in `docker-compose.yml`. A single JSON file, not a database. Sessions are in memory, so a restart signs everyone out. |
 | Kannada and Marathi on the new screens | Missing | Original screens keep KN/MR. New screens are translated to Telugu and Hindi (finale-i18n.js); KN/MR fall back to English there. |

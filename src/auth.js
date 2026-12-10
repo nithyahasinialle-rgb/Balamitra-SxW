@@ -113,4 +113,4 @@ function logout(req) {
   if (h.startsWith("Bearer ")) sessions.delete(h.slice(7));
 }
 
-module.exports = { ROLES, users, login, quickLogin, logout, authenticate, need, can, userFromReq, resetLoginFailures, quickEnabled: QUICK, demoUsers: users.map((u) => ({ id: u.id, role: u.role, roleLabel: roleLabel(u), name: u.name })) };
+module.exports = { ROLES, users, sessions, login, quickLogin, logout, authenticate, need, can, userFromReq, resetLoginFailures, quickEnabled: QUICK, demoUsers: users.map((u) => ({ id: u.id, role: u.role, roleLabel: roleLabel(u), name: u.name })) };

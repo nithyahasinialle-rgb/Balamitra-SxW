@@ -5,116 +5,100 @@
 | Field | Value |
 |---|---|
 | File | `release/Balamitra.apk` |
-| Size | 158,759 bytes (155 KB) |
-| SHA-256 | `8269fa53c69d33dbef8240aa3734c6cfa789fdf0a344be19a2ff56d20074f559` |
+| Size | 973,461 bytes (951 KB) |
+| SHA-256 | `40cfcddbaed6502c210e1ffd8735af411ca8dad8b69cdb652e70cf993a72db0b` |
 | Package id | `org.balamitra.app` |
 | App name | Balamitra |
-| Version name / code | 1.0.0 / 1 |
+| Version name / code | 1.1.0 / 2 |
 | Min SDK / target SDK / compile SDK | 24 (Android 7.0) / 36 (Android 16) / 36 |
 | Build type | debug |
 | Signing | Android debug certificate (`CN=Android Debug`), APK Signature Scheme v2, verified by `apksigner verify` |
-| Built | 9 Dec 2026, 22:55 IST |
-| Toolchain | Gradle 8.14, Android Gradle Plugin 8.11.1, JDK 21, build-tools 36.1.0 |
+| Built | 10 Dec 2026, 12:07 IST |
+| Toolchain | Gradle 8.14, Android Gradle Plugin 8.11.1, JDK 21, build-tools 36.1.0, Node 24 for the web bundle |
 | Permissions | INTERNET, ACCESS_NETWORK_STATE, CAMERA (camera hardware optional) |
-| Third-party libraries | None (Android framework only) |
+| Third-party libraries | None |
+
+## A standalone app
+
+The app needs no server, no address and no internet. It opens straight to the Balamitra sign-in screen.
+
+**How it works:**
+- `scripts/build-mobile.js` packs the web app (`public/`) and the server code (`server.js`, `src/`) into the APK's `assets/www`.
+  - It is a small CommonJS bundler with no dependencies.
+  - Gradle runs it before every Android build.
+- The server code runs **inside the app**, unchanged, on small stand-ins:
+  - `mobile/shims/express.js`: routing, mounted routers, async handlers and error handlers;
+  - `mobile/shims/node.js`: `fs`, `path`, `crypto` and `process`.
+- `mobile/bridge.js` answers the page's `/api/...` requests from that code, so the same routes, role checks, validation, voice commands, registers and reports run on the phone.
+- The pages are served from the APK under a private address (`https://app.balamitra.local/`), which never goes to the network.
+
+**Data:**
+- Records are saved on the phone in a private file in the app's storage (`files/balamitra.json`).
+  - It is written to a temporary file and then swapped in.
+  - It is saved within 300 ms of a change and again when the app goes to the background.
+- Sign-in lasts until sign-out or 12 hours, also across app restarts.
+- Each phone has its own records. There is no sync between phones; that needs the server version.
+- Uninstalling the app or clearing its data deletes the records.
+
+**Other behaviour:**
+- **Passwords on the phone** are hashed with salted, iterated SHA-256, because scrypt is not available in the WebView. The server version still uses scrypt. The demo users and the `balamitra-demo` password are part of the sample data, not a secret.
+- **Native help:**
+  - CSV export saves to Downloads/Balamitra (Android 10+) and opens the share sheet.
+  - Print / PDF opens Android's print screen.
+  - Photo observation opens the camera.
+- **Voice:** the keyboard's mic or the Wispr Flow Bubble. The web page's own mic button is hidden, because the WebView has no speech recognition. Wispr Flow itself needs internet; the app does not.
+- **Layout:** the back button goes back, then exits. Content stays clear of the status bar, notches and keyboard. The app has its own icon and splash screen.
 
 ## Why a debug build
 
 No release keystore exists for this project, and none was invented.
-- `assembleRelease` was also built, but it is unsigned and cannot be installed.
-- A debug-signed APK installs on any phone with "Install unknown apps" allowed. It is right for the finale demo, but it cannot go to the Play Store.
+- A debug-signed APK installs on any phone with "Install unknown apps" allowed.
+- It cannot go to the Play Store.
 
-To produce a signed release, the owner creates a keystore once and keeps it safe, because losing it means the app can never be updated:
+To sign a release, the owner creates a keystore once and keeps it safe:
 
 ```powershell
 keytool -genkeypair -v -keystore balamitra-release.jks -alias balamitra -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Then build with the keystore supplied through environment variables. `android/app/build.gradle` reads these variables; nothing secret is stored in the repository.
+Then build with the keystore supplied through environment variables, which `android/app/build.gradle` reads:
 
 ```powershell
 $env:BALAMITRA_KEYSTORE="C:\keys\balamitra-release.jks"; $env:BALAMITRA_KEYSTORE_PASSWORD="…"; $env:BALAMITRA_KEY_ALIAS="balamitra"; $env:BALAMITRA_KEY_PASSWORD="…"; cd android; .\gradlew.bat assembleRelease
 ```
 
-## How the app is built
-
-The app is a native Android WebView shell in `android/`: two Java classes, no Capacitor and no npm packages. That was the least disruptive option:
-- the web app and server are unchanged;
-- one codebase serves the browser and the phone;
-- the APK is 155 KB.
-
-### Start screen
-
-- Asks for the Balamitra server address:
-  - a hosted HTTPS address;
-  - or a laptop on the same Wi-Fi, such as `192.168.1.20:3000`.
-- Checks that `/api/health` answers as Balamitra, then remembers the address and connects automatically next time.
-- "Use a different server" clears the address.
-
-**No localhost and no server address is built in.** A default address can be pre-filled at build time with `BALAMITRA_SERVER_URL`; it is not a secret. There is no deployed Balamitra server yet, so the start screen is empty on first run.
-
-### Links, back button and network
-
-- Links to other sites open in the phone's browser.
-- The back button goes back within the app, then to the start screen, then exits. This works on Android 13+ with predictive back and on older versions.
-- Plain HTTP is allowed so the app can reach a laptop on the local Wi-Fi. HTTPS is used whenever the address is https.
-
-### Native help for the web page (`window.BalamitraAndroid`)
-
-- **CSV export** saves to Downloads/Balamitra on Android 10+ and opens the share sheet. A WebView cannot download files by itself.
-- **Print / PDF** opens Android's print screen, which offers "Save as PDF".
-- **Photo observation** opens the camera through a private content provider, and the photo goes back to the page.
-
-### Layout
-
-- Content is kept clear of the status bar, notches and keyboard (Android 15+ edge-to-edge).
-- **Icon and splash:** the Balamitra logo, with the Android 12+ system splash on cream `#FBF9F4`.
-
-### Limits inside the app
-
-- The web app's own mic button is hidden: WebView has no speech recognition. Voice input is through the keyboard or the Wispr Flow Bubble.
-- The service worker (offline reload) needs HTTPS or localhost. Over plain HTTP on a LAN address it does not register, so offline reload works only against an HTTPS server.
-
 ## Verification
 
 | Check | Result |
 |---|---|
-| `gradlew assembleDebug assembleRelease` (offline) | BUILD SUCCESSFUL |
-| `aapt dump badging` | Package, versions, SDKs, label, permissions and launcher activity as in the table above |
-| `apksigner verify --verbose --print-certs` | Verifies (v2 scheme), debug certificate |
-| APK contents scanned for `localhost`, `127.0.0.1`, the demo password, "api key", "secret" and "password" | None found |
-| Web app changes that the APK relies on (Print / PDF, share, escaping) | Verified in Chromium; the APK bridge paths themselves were not run |
-| **Installation on a device or emulator** | **Not performed.** `adb devices` lists no device, and no emulator system image or AVD is installed (`C:\android_sdk\system-images` does not exist) |
-| Both roles inside the app | **Not verified on a phone.** The app shows the same web pages that were verified in Chromium for both roles and the dual role |
+| `gradlew assembleDebug` (offline, runs the web bundle first) | BUILD SUCCESSFUL |
+| `aapt dump badging` | Package, versions, SDKs, label and permissions as above |
+| `apksigner verify` | Verifies (v2 scheme) |
+| APK contents scanned for addresses and keys | The only "localhost" is a log line inside `app.listen`, which never runs in the app. No keys or secrets |
+| **The bundled app with no server**, in Chromium (412 px, files served by a plain static file server, so any `/api` request would fail) | See the items below. No page errors, and no `/api` request left the page |
+| `npm test` (server version) | 42 of 42 pass |
+| **Installation on a phone or emulator** | **Not performed.** `adb devices` lists no device, and no emulator image is installed |
 
-To verify installation, connect an Android phone with USB debugging on, then run:
+The Chromium check of the bundled app covered:
+- **Worker:** all 6 tabs; a voice command ("Ananya weight 8.4 kg") saved and was still there after a reload.
+- **Photo observation:** saved with its photo; the duplicate feature was removed; "automated model: not enabled".
+- **Dual-role user:** 7 tabs, still signed in after a restart.
+- **Teacher:** 4 tabs; 403 on maternal records.
+- **Errors:** wrong password 401, malformed JSON 400, unknown route 404.
+- **Exports:** Poshan CSV and the Telugu monthly report work.
 
-```powershell
-C:\android_sdk\platform-tools\adb.exe install -r "release\Balamitra.apk"
-```
+## Install and check on a phone
 
-Alternatively, install an emulator image (about 1.5 GB download) and create an AVD.
-
-**What to check on the phone:**
-- the start screen;
-- connecting to the laptop server;
-- signing in as both roles;
-- taking a photo in Observe;
-- Share CSV;
-- Print / PDF;
-- the back button.
-
-## Web app changes in this release
-
-These are on top of commit `4621f82`. Details are in QA_AUDIT_REPORT.md §5.
-- Security headers and JSON error handling.
-- Login lock-out.
-- Dual-role user.
-- Age-band time-zone and month-end fixes.
-- Poshan CSV no longer invents measurements.
-- HTML escaping in the older screens.
-- Print / PDF.
-- Android share bridge.
-- Voice parsing for Telugu and Hindi names, hyphenated numbers and report requests.
-
-`npm test`: 42 of 42 pass.
+1. Copy `Balamitra.apk` to the phone and tap it, or install it from a computer:
+   ```powershell
+   C:\android_sdk\platform-tools\adb.exe install -r "release\Balamitra.apk"
+   ```
+2. Open Balamitra. It should go straight to sign-in.
+3. Check:
+   - both roles;
+   - a voice command through the Wispr Flow Bubble;
+   - a photo in Observe;
+   - Share CSV;
+   - Print / PDF;
+   - closing and reopening the app (still signed in, records kept);
+   - airplane mode (everything except Wispr Flow still works).

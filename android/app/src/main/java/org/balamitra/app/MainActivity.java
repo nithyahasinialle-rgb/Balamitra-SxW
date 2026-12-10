@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -19,8 +18,8 @@ import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -28,34 +27,33 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
-import org.json.JSONObject;
-
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Balamitra for Android: a thin WebView shell around the Balamitra web app.
+ * Balamitra for Android: a standalone app. The Balamitra web app and its server code are packed inside the APK
+ * (assets/www, built by scripts/build-mobile.js) and run entirely on the phone. No server, no address, no internet.
  *
- * The app holds no data and no secrets of its own. On first start it asks for the address of a Balamitra
- * server (a hosted HTTPS address, or a laptop on the same Wi-Fi), checks that the server answers
- * /api/health as Balamitra, remembers it, and then shows that server's pages. All records stay on the server.
+ * The pages are served to the WebView from the APK under a private https address (https://app.balamitra.local/)
+ * that never touches the network. The server code runs inside the page and keeps its records in a private file
+ * in the app's storage through readData/writeData below.
  *
  * Native help the web page gets through window.BalamitraAndroid:
+ *  - readData() / writeData(json): the app's records, in files/balamitra.json (private to the app);
  *  - shareFile(name, text, mime): saves an export to Downloads/Balamitra (Android 10+) and opens the share sheet;
- *    a WebView cannot download blob: files by itself.
- *  - print(title): opens Android's print screen for the current page, which also offers "Save as PDF".
- *  - connect(url) / savedUrl() / defaultUrl() / forget(): used by the start screen.
+ *  - print(title): Android's print screen for the page, which also offers "Save as PDF".
  * Photo inputs with capture="environment" open the camera; the photo is handed back to the page.
  */
 public class MainActivity extends Activity {
-    static final String PREFS = "balamitra";
-    static final String KEY_URL = "serverUrl";
-    static final String LAUNCHER = "file:///android_asset/launcher.html";
+    static final String HOST = "app.balamitra.local";
+    static final String HOME = "https://" + HOST + "/";
+    static final String DATA_FILE = "balamitra.json";
     static final int REQ_FILE = 1;
     static final int REQ_CAMERA_PERMISSION = 2;
 
@@ -63,7 +61,6 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> pendingChooser;
     private WebChromeClient.FileChooserParams pendingParams;
     private Uri pendingPhoto;
-    private String serverOrigin;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,10 +82,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
 
-        String saved = prefs().getString(KEY_URL, "");
-        if (!saved.isEmpty()) serverOrigin = originOf(saved);
-        // On a fresh start with a saved server, the start screen connects by itself.
-        web.loadUrl(LAUNCHER + (savedInstanceState == null && !saved.isEmpty() ? "?auto=1" : ""));
+        if (savedInstanceState == null || !restoreWeb(savedInstanceState)) web.loadUrl(HOME);
 
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
@@ -113,55 +107,60 @@ public class MainActivity extends Activity {
     public void onBackPressed() { goBack(); } // Android 12 and below
 
     private void goBack() {
-        String url = web.getUrl();
         if (web.canGoBack()) web.goBack();
-        else if (url != null && !url.startsWith(LAUNCHER)) web.loadUrl(LAUNCHER);
         else finish();
     }
 
-    private SharedPreferences prefs() { return getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
-
-    static String originOf(String url) {
-        Uri u = Uri.parse(url);
-        return u.getScheme() + "://" + u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : "");
+    private boolean restoreWeb(Bundle state) {
+        return web.restoreState(state) != null;
     }
 
-    /** "192.168.1.5:3000" -> "http://192.168.1.5:3000". Returns null when it is not a usable web address. */
-    static String normalise(String raw) {
-        if (raw == null) return null;
-        String s = raw.trim();
-        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
-        if (s.isEmpty()) return null;
-        if (!s.matches("(?i)^https?://.*")) s = "http://" + s;
-        Uri u = Uri.parse(s);
-        if (u.getHost() == null || u.getHost().isEmpty()) return null;
-        return s;
-    }
-
-    private void callJs(String fn, boolean ok, String message) {
-        String js = "window." + fn + " && window." + fn + "(" + ok + "," + JSONObject.quote(message) + ")";
-        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
     }
 
     // ---------------- pages ----------------
     private class Client extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            String url = request.getUrl().toString();
-            if (url.startsWith(LAUNCHER)) return false;
-            if (serverOrigin != null && (url.startsWith(serverOrigin + "/") || url.equals(serverOrigin))) return false;
+            if (HOST.equals(request.getUrl().getHost())) return false;
             // Anything else (help links, government portals) opens in the phone's browser.
             try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); } catch (ActivityNotFoundException ignored) { }
             return true;
         }
 
+        /** Serves the app's own pages from the APK. Nothing for this address ever goes to the network. */
         @Override
-        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (!request.isForMainFrame()) return;
-            String url = request.getUrl().toString();
-            if (url.startsWith(LAUNCHER)) return;
-            view.loadUrl(LAUNCHER + "?error=" + Uri.encode("Could not reach the Balamitra server (" + error.getDescription() + "). Check the Wi-Fi or the address."));
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri u = request.getUrl();
+            if (!HOST.equals(u.getHost())) return null;
+            String path = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Cache-Control", "no-cache");
+            headers.put("X-Content-Type-Options", "nosniff");
+            if (path.contains("..")) return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, new ByteArrayInputStream(new byte[0]));
+            try {
+                InputStream in = getAssets().open("www" + path);
+                return new WebResourceResponse(mimeFor(path), "utf-8", 200, "OK", headers, in);
+            } catch (java.io.IOException e) {
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, new ByteArrayInputStream(new byte[0]));
+            }
         }
+    }
+
+    static String mimeFor(String path) {
+        String p = path.toLowerCase();
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js")) return "text/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
     }
 
     // ---------------- photos ----------------
@@ -225,44 +224,24 @@ public class MainActivity extends Activity {
     // ---------------- bridge for the web page ----------------
     private class Bridge {
         @JavascriptInterface
-        public String savedUrl() { return prefs().getString(KEY_URL, ""); }
-
-        @JavascriptInterface
-        public String defaultUrl() { return BuildConfig.DEFAULT_SERVER_URL; }
-
-        @JavascriptInterface
         public String version() { return BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"; }
 
+        /** The app's records (JSON), or "" before anything is saved. */
         @JavascriptInterface
-        public void forget() { prefs().edit().remove(KEY_URL).apply(); serverOrigin = null; }
+        public String readData() {
+            File f = new File(getFilesDir(), DATA_FILE);
+            if (!f.exists()) return "";
+            try (InputStream in = new java.io.FileInputStream(f)) { return read(in, Integer.MAX_VALUE); }
+            catch (Exception e) { return ""; }
+        }
 
-        /** Checks that the address answers as a Balamitra server, then opens it. Result goes to window.onConnectResult. */
+        /** Saves the records: written to a temporary file first, then swapped in, so a crash never leaves half a file. */
         @JavascriptInterface
-        public void connect(String raw) {
-            final String url = normalise(raw);
-            if (url == null) { callJs("onConnectResult", false, "Enter the server address, for example 192.168.1.20:3000"); return; }
-            new Thread(() -> {
-                HttpURLConnection c = null;
-                try {
-                    c = (HttpURLConnection) new URL(url + "/api/health").openConnection();
-                    c.setConnectTimeout(7000);
-                    c.setReadTimeout(7000);
-                    int code = c.getResponseCode();
-                    String body = code == 200 ? read(c.getInputStream()) : "";
-                    if (code != 200 || !body.contains("Balamitra")) {
-                        callJs("onConnectResult", false, "That address answered, but it is not a Balamitra server (HTTP " + code + ").");
-                        return;
-                    }
-                    prefs().edit().putString(KEY_URL, url).apply();
-                    serverOrigin = originOf(url);
-                    callJs("onConnectResult", true, url);
-                    runOnUiThread(() -> web.loadUrl(url + "/"));
-                } catch (Exception e) {
-                    callJs("onConnectResult", false, "Could not reach " + url + ". Is the phone on the same Wi-Fi and the server running? (" + e.getClass().getSimpleName() + ")");
-                } finally {
-                    if (c != null) c.disconnect();
-                }
-            }).start();
+        public boolean writeData(String json) {
+            File tmp = new File(getFilesDir(), DATA_FILE + ".tmp");
+            try (OutputStream o = new FileOutputStream(tmp)) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
+            catch (Exception e) { return false; }
+            return tmp.renameTo(new File(getFilesDir(), DATA_FILE));
         }
 
         /** Saves an export and opens the share sheet (WhatsApp, Drive, e-mail, Files). */
@@ -318,11 +297,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static String read(InputStream in) throws java.io.IOException {
-        byte[] buf = new byte[4096];
-        StringBuilder sb = new StringBuilder();
-        int n, total = 0;
-        while ((n = in.read(buf)) > 0 && total < 65536) { sb.append(new String(buf, 0, n, StandardCharsets.UTF_8)); total += n; }
-        return sb.toString();
+    private static String read(InputStream in, int limit) throws java.io.IOException {
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0 && b.size() < limit) b.write(buf, 0, n);
+        return new String(b.toByteArray(), StandardCharsets.UTF_8);
     }
 }

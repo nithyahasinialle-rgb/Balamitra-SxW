@@ -14,10 +14,8 @@ android {
         applicationId "org.balamitra.app"
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName "1.0.0"
-        // Optional server address pre-filled on the start screen, set at build time. Not a secret.
-        buildConfigField "String", "DEFAULT_SERVER_URL", "\"${(System.getenv("BALAMITRA_SERVER_URL") ?: "").replace('"', '')}\""
+        versionCode 2
+        versionName "1.1.0"
     }
 
     buildFeatures {
@@ -51,3 +49,16 @@ android {
         abortOnError false
     }
 }
+
+// Pack the web app and its server code into assets/www before every build (scripts/build-mobile.js, needs Node).
+def bundleWeb = tasks.register("bundleWeb", Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine "node", "scripts/build-mobile.js"
+    inputs.dir(new File(rootProject.projectDir.parentFile, "public"))
+    inputs.dir(new File(rootProject.projectDir.parentFile, "src"))
+    inputs.dir(new File(rootProject.projectDir.parentFile, "mobile"))
+    inputs.file(new File(rootProject.projectDir.parentFile, "server.js"))
+    inputs.file(new File(rootProject.projectDir.parentFile, "scripts/build-mobile.js"))
+    outputs.dir("src/main/assets/www")
+}
+preBuild.dependsOn bundleWeb

@@ -1,6 +1,25 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "balamitra", "runtimeExecutable": "node", "runtimeArgs": ["server.js"], "port": 3000 }
+    {
+      "name": "balamitra",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server.js"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "standalone-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8099",
+        "--directory",
+        "android/app/src/main/assets/www"
+      ],
+      "port": 8099
+    }
   ]
 }

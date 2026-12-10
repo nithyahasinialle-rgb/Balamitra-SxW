@@ -91,7 +91,7 @@ How it was tested:
 | Feature | Status | Evidence / note |
 |---|---|---|
 | Offline queue, sync, conflict resolution | Working | Verified in the 9 Dec walkthrough (DEVELOPMENT_STATUS.md). Not re-run in this audit |
-| Android app | Built, not installed | Section 7 |
+| Android app (standalone, runs and stores everything on the phone) | Built, not installed | Section 7 |
 
 ## 2. Role checks
 
@@ -174,4 +174,6 @@ Matching uses transliteration of Telugu and Devanagari letters with a small spel
 
 See FINAL_RELEASE_REPORT.md. In short:
 - the debug-signed APK was built, and its structure, permissions and signature were validated;
+- the app is standalone: the web app and the unchanged server code run on the phone, with records stored on the phone;
+- the bundled app was tested in Chromium with no server: both roles, a saved voice command, a photo observation, records kept after a reload, and no request left the page;
 - **installation on a device or emulator was not performed**: no device was connected and no emulator system image is installed.

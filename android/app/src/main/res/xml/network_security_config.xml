@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HTTPS is used whenever the server offers it. Plain HTTP is allowed so the app can also reach a
-     Balamitra server on the same Wi-Fi (for example a laptop at a demo or an Anganwadi centre). -->
+<!-- The app's own pages come from inside the APK. It makes no plain-HTTP connections. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors><certificates src="system" /></trust-anchors>
     </base-config>
 </network-security-config>
