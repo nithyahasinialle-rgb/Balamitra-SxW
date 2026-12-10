@@ -64,21 +64,26 @@ Open the server address in Chrome on a phone or computer.
    - This is a debug-signed build; Play Protect may warn about an unknown developer.
 3. Open **Balamitra** and sign in. The demo accounts are on the sign-in screen.
 
-**Requirements:** Android 7.0 or later. No server, Wi-Fi or internet is needed.
+**Requirements:** Android 7.0 or later. No server is needed. Records need no internet; speech recognition and Wispr Flow usually do.
 
 ### Records
 
-- Records are kept on the phone, in the app's private storage, and stay after the app is closed.
+- Records are kept in a database on the phone, in the app's private storage, and stay after the app is closed. Updating from 1.1.0 keeps existing records.
 - Each phone has its own records. Phones do not share records with each other; that needs the server version.
 - Uninstalling the app or clearing its storage deletes the records.
 - "Reload sample data" in the account menu resets them to the demo data.
 
 ### Inside the app
 
-- **Voice:** use the keyboard's mic or the Wispr Flow Bubble in the command box. Wispr Flow needs internet; the rest of the app does not. The web version's own mic button is not shown in the app.
+- **Voice:** tap the round mic at the bottom right and speak one command, for example "Record Ananya's weight as 8.4 kg".
+  - The app shows what it understood; say "yes", "no" or a correction.
+  - This uses the phone's speech recognition, which usually needs internet unless the phone has that language's offline speech pack.
+  - For long dictation, tap "Type or use Wispr Flow" and use the Wispr Flow bubble (Android 13 or later, needs internet). In Wispr Flow, choose your language under Settings → Languages.
+- **Language:** the switch under the header changes the whole app at once. The choice is remembered.
+- **Activity photos** (Pre-school screen): record a parent's consent first, then take the photo and tag the children by hand. Withdrawing consent deletes that child's photos. There is no face recognition.
 - **Share CSV** saves the file to Downloads/Balamitra and opens the share sheet.
 - **Print / PDF** opens Android's print screen; choose "Save as PDF" to keep a copy.
-- **Observe:** the camera opens for photo observation. Allow the camera when asked.
+- Allow the microphone and camera when asked; they are used only when you tap them.
 
 ## 4. At the finale
 

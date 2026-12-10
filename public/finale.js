@@ -3,7 +3,7 @@
  *  - the original Today / Observe / Children / Insights tabs still render exactly as before for the Anganwadi Worker;
  *  - this file adds role-based navigation, the command bar, the task list, sync status, account panel;
  *  - screens for Mothers, Registers, Pre-school and photo observation live in finale-screens.js.
- * New screens are built in English; finale-i18n.js shows them in Telugu or Hindi when that language is chosen.
+ * Screens are built in English source text; i18n.js shows them in the chosen language (public/locales).
  * The command bar's parser and the monthly report summary also understand / produce Telugu and Hindi.
  */
 (function () {
@@ -40,13 +40,14 @@
   const TEACHER_TABS = ["today", "preschool", "children", "registers"];
   // One person holding both roles (a small centre) gets the worker's screens plus the pre-school classroom.
   const BOTH_TABS = ["today", "mothers", "children", "preschool", "observe", "registers", "insights"];
+  FIN.shortName = (u) => String(u.name || "").replace(/\s*\(both roles\)$/, "");
   FIN.hasBothRoles = () => !!BM.user && Array.isArray(BM.user.roles) && BM.user.roles.length > 1;
   const origLabel = { today: "navToday", observe: "navObserve", children: "navChildren", insights: "navInsights" };
-  function labelFor(id) { return origLabel[id] ? t(origLabel[id]) : (NAVL[id][appState.lang] || NAVL[id].en); }
+  function labelFor(id) { return origLabel[id] ? t(origLabel[id]) : NAVL[id].en; }
   function buildNav() {
     const tabs = FIN.isTeacher() ? TEACHER_TABS : FIN.hasBothRoles() ? BOTH_TABS : WORKER_TABS;
     const nav = $(".bottom-nav");
-    const key = tabs.join() + appState.lang;
+    const key = tabs.join();
     if (nav.dataset.key !== key) {
       nav.dataset.key = key;
       nav.className = "bottom-nav " + (tabs.length > 6 ? "six seven" : tabs.length > 5 ? "six" : "five");
@@ -60,7 +61,7 @@
   const origRender = window.render;
   window.render = function () {
     if (!BM.user) return;
-    appState.workerName = `${BM.user.roleLabel}: ${BM.user.name}`;
+    appState.workerName = FIN.shortName(BM.user);
     buildNav();
     const root = $("#main-content");
     const teacher = FIN.isTeacher();
@@ -74,7 +75,6 @@
       decorateWorker(root);
     }
     ensureChrome();
-    if (window.BMI18N && FIN.lastLang !== appState.lang) { FIN.lastLang = appState.lang; BMI18N.refresh(); }
   };
 
   function decorateWorker(root) {
@@ -85,7 +85,7 @@
     if (appState.tab === "children" && !appState.selectedChildId) decorateChildren(root);
     if (appState.tab === "observe") {
       const card = document.createElement("div"); card.className = "card card-gold";
-      card.innerHTML = `<strong style="font-size:13px;">Photo observation (visual features)</strong><p class="fin-note" style="margin:4px 0 8px;">Parent consent, a quality check and your own structured checklist. It never names a condition.</p><button class="btn btn-primary" id="fin-open-visual">Start photo observation</button>`;
+      card.innerHTML = `<strong style="font-size:15px;">Photo observation</strong><p class="fin-note" style="margin:2px 0 10px;">Never names a condition.</p><button class="btn btn-primary" id="fin-open-visual">Start photo observation</button>`;
       root.prepend(card); $("#fin-open-visual").onclick = () => FIN.openVisual();
     }
   }
@@ -97,15 +97,16 @@
       const host = card.querySelector("strong") || card;
       const b = document.createElement("span"); b.className = `tag age-badge ${cls}`; b.textContent = lab; host.after(b);
       if (c.dobEstimated) { const e = document.createElement("span"); e.className = "tag"; e.textContent = "DOB estimated"; e.title = "Date of birth was not recorded. Please confirm it."; b.after(e); }
-      card.dataset.cat = c.ageCategory;
+      card.dataset.cat = c.ageCategory; if (c.specialNeedsType) card.dataset.sp = "1";
     });
     const label = root.querySelector(".section-label");
     if (label && !$("#fin-agefilter")) {
       const bar = document.createElement("div"); bar.id = "fin-agefilter"; bar.className = "fin-chips"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filter by age group");
-      const opts = [["", "All ages"], ["CHILD_0_6M", "0-6 months"], ["CHILD_6M_3Y", "6 months-3 years"], ["CHILD_3_6Y", "3-6 years"]];
-      bar.innerHTML = opts.map(([v, l]) => `<button class="fin-chip ${(FIN.ageFilter || "") === v ? "active" : ""}" data-v="${v}">${l} (${v ? appState.children.filter((c) => c.ageCategory === v).length : appState.children.length})</button>`).join("");
+      const opts = [["", "All"], ["CHILD_0_6M", "0-6 months"], ["CHILD_6M_3Y", "6 months-3 years"], ["CHILD_3_6Y", "3-6 years"], ["SPECIAL", "Special care"]];
+      const count = (v) => !v ? appState.children.length : v === "SPECIAL" ? appState.children.filter((c) => c.specialNeedsType).length : appState.children.filter((c) => c.ageCategory === v).length;
+      bar.innerHTML = opts.map(([v, l]) => `<button class="fin-chip ${(FIN.ageFilter || "") === v ? "active" : ""}" data-v="${v}">${l} (${count(v)})</button>`).join("");
       label.before(bar);
-      const apply = () => root.querySelectorAll(".child-card[data-cat]").forEach((c) => (c.style.display = !FIN.ageFilter || c.dataset.cat === FIN.ageFilter ? "" : "none"));
+      const apply = () => root.querySelectorAll(".child-card[data-cat]").forEach((c) => (c.style.display = !FIN.ageFilter || c.dataset.cat === FIN.ageFilter || (FIN.ageFilter === "SPECIAL" && c.dataset.sp) ? "" : "none"));
       bar.querySelectorAll("button").forEach((b) => (b.onclick = () => { FIN.ageFilter = b.dataset.v; bar.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b)); apply(); }));
       apply();
     }
@@ -116,7 +117,7 @@
     const r = await BM.api("GET", "/api/tasks");
     if (!r.ok || !document.contains(box)) return;
     const tasks = r.json.tasks || [];
-    box.innerHTML = `<div class="card" style="padding:12px;"><div class="fin-h"><strong style="font-size:14px;">Today's tasks</strong><span class="fin-note">${tasks.length ? tasks.length + " to do" : "All caught up"}${r.fromCache ? " (saved copy)" : ""}</span></div><p class="fin-note" style="margin:2px 0 8px;">Worked out from the records already entered. Nothing is guessed.</p><div class="fin-wrap" style="padding:0;gap:6px;">${FIN.taskList(tasks.slice(0, 6))}${tasks.length > 6 ? `<button class="btn btn-outline btn-sm" id="fin-more-tasks">Show all ${tasks.length}</button>` : ""}</div></div>`;
+    box.innerHTML = `<div class="card" style="padding:12px;"><div class="fin-h"><strong style="font-size:14px;">Today's tasks</strong><span class="fin-note">${tasks.length ? tasks.length + " to do" : "All caught up"}${r.fromCache ? " (saved copy)" : ""}</span></div><div style="height:8px"></div><div class="fin-wrap" style="padding:0;gap:6px;">${FIN.taskList(tasks.slice(0, 6))}${tasks.length > 6 ? `<button class="btn btn-outline btn-sm" id="fin-more-tasks">Show all ${tasks.length}</button>` : ""}</div></div>`;
     bindTasks(box, tasks);
     const more = $("#fin-more-tasks", box); if (more) more.onclick = () => { box.querySelector(".fin-wrap").innerHTML = FIN.taskList(tasks); bindTasks(box, tasks); };
   };
@@ -135,9 +136,16 @@
     const row = $(".header-row-2");
     if (row && !$("#sync-chip")) { const b = document.createElement("button"); b.id = "sync-chip"; b.type = "button"; b.onclick = () => FIN.openSync(); row.querySelector(".worker-chip").after(b); }
     if (!$("#cmd-fab")) {
-      const f = document.createElement("button"); f.id = "cmd-fab"; f.className = "cmd-fab"; f.type = "button"; f.setAttribute("aria-label", "Open voice or typed command bar");
-      f.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`;
-      f.onclick = () => FIN.openCommand(); document.body.appendChild(f);
+      const f = document.createElement("button"); f.id = "cmd-fab"; f.className = "cmd-fab"; f.type = "button"; f.setAttribute("aria-label", "Speak to Balamitra");
+      // Balamitra's own voice mark: a voice wave of five rounded bars. Original artwork, not Wispr Flow's logo.
+      f.innerHTML = `<svg class="fab-icon" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><rect x="3.5" y="12" width="3.4" height="8" rx="1.7"/><rect x="9.3" y="7" width="3.4" height="18" rx="1.7"/><rect x="15.1" y="3" width="3.4" height="26" rx="1.7"/><rect x="20.9" y="8.5" width="3.4" height="15" rx="1.7"/><rect x="26.7" y="12.5" width="3.4" height="7" rx="1.7"/></g></svg>`;
+      f.setAttribute("aria-pressed", "false");
+      f.onclick = () => {
+        if (FIN.listener.isOn()) { FIN.listener.stop(); return; }               // tap while listening: stop
+        const lb = document.getElementById("cmd-listen");
+        if (lb && !lb.hidden) { lb.click(); return; }                          // sheet open: listen again
+        FIN.openCommand(null, { voice: true });                                 // otherwise open and listen
+      }; document.body.appendChild(f);
     }
     const dm = $("#btn-data-monitor span"); if (dm) dm.textContent = "Status";
     const dmb = $("#btn-data-monitor"); if (dmb) dmb.title = "Connection and saved records";
@@ -145,6 +153,8 @@
   }
   function paintChip() {
     const c = $("#sync-chip"); if (!c) return;
+    // The Android app keeps every record in its own database on the phone; there is no server to sync with.
+    if (BM.isAndroidApp) { c.textContent = "Saved on this phone"; c.className = ""; c.title = "Where records are kept. Tap for details."; return; }
     const pend = BM.queue.filter((i) => i.status === "pending").length, attn = BM.queue.filter((i) => i.status !== "pending").length;
     let txt = "Online, all synced", cls = "";
     if (!BM.online) { txt = `Offline${pend ? `, ${pend} saved on device` : ""}`; cls = "off"; }
@@ -155,14 +165,24 @@
   }
   BM.onChange(() => { paintChip(); const p = $("#sync-panel"); if (p) FIN.paintSync(); });
   document.addEventListener("bm-synced", () => { if (BM.user) FIN.refresh(); });
-  document.addEventListener("bm-login", (e) => { appState.workerName = `${e.detail.roleLabel}: ${e.detail.name}`; if (appState.children.length) render(); });
+  document.addEventListener("bm-login", (e) => { appState.workerName = FIN.shortName(e.detail); if (appState.children.length) render(); });
 
   // ---------- sync / status panel (replaces the old static "0 KB" monitor) ----------
   FIN.openSync = async function () {
+    if (BM.isAndroidApp) {
+      const v = window.BalamitraAndroid && BalamitraAndroid.version ? BalamitraAndroid.version() : "";
+      openModal(`<div class="row-between"><strong style="font-size:14px;">Where your records are kept</strong>${FIN.closeBtn}</div>
+        <div class="fin-ok">Every record is saved in a database on this phone.</div>
+        <div class="fin-note">Balamitra works without internet. Records stay after the app is closed, the phone restarts or the network drops. Nothing is sent to a server. Uninstalling the app or clearing its storage deletes the records, so export the registers (CSV) regularly.</div>
+        <div class="fin-note">Speaking to the mic uses this phone's speech recognition, which may need internet unless the phone has the offline language pack. Wispr Flow always needs internet.</div>
+        <div class="fin-note" data-noi18n>Balamitra ${esc(v)}</div>
+        <button class="btn btn-dark" onclick="closeModal()">Close</button>`);
+      return;
+    }
     let h = {}; try { h = await (await fetch("/api/health")).json(); } catch (e) {}
     openModal(`<div class="row-between"><strong style="font-size:14px;">Connection and saved records</strong>${FIN.closeBtn}</div>
       <div id="sync-panel" class="fin-form"></div>
-      <div class="fin-note">Server data is kept ${h.persistence === "file" ? "in a file on the server and survives a restart" : "in memory on the server. It is sample data and resets when the server restarts unless DATA_FILE is set"}. Records saved while offline stay on this device until they are sent. Opening the app offline works after one online visit. This is a web app (PWA), not a native Android or iOS app.</div>
+      <div class="fin-note">Server data is kept ${h.persistence === "file" ? "in a file on the server and survives a restart" : "in memory on the server. It is sample data and resets when the server restarts unless DATA_FILE is set"}. Records saved while offline stay on this device until they are sent. Opening the app offline works after one online visit. In a browser this is the web version; the Android app (Balamitra.apk) keeps everything on the phone.</div>
       <button class="btn btn-dark" onclick="closeModal()">Close</button>`);
     FIN.paintSync();
   };
@@ -191,24 +211,165 @@
   const wc = $(".worker-chip"); if (wc) { wc.title = "Account"; wc.setAttribute("role", "button"); wc.tabIndex = 0; }
 
   // ---------- command bar: VOICE -> UNDERSTANDING -> ACTION -> CONFIRMATION -> EXECUTION ----------
-  FIN.openCommand = async function (prefill) {
+  // ---------- voice: what is available on this phone ----------
+  // Wispr Flow is a separate app. On Android it dictates through its own Flow Bubble into whichever text box has
+  // focus; it offers no SDK or intent for another app to start a dictation. So Balamitra never records audio itself
+  // and never says Wispr is listening: it focuses its command box, shows the keyboard (the Flow Bubble appears with
+  // it) and reads the words that arrive in the box.
+  const LANG_NAME = { en: "English", te: "తెలుగు (Telugu)", hi: "हिन्दी (Hindi)", mr: "मराठी (Marathi)", kn: "ಕನ್ನಡ (Kannada)" };
+  FIN.voiceEnv = function () {
+    const A = window.BalamitraAndroid;
+    let w = null; try { w = A && A.wisprStatus ? JSON.parse(A.wisprStatus()) : null; } catch (e) {}
+    const online = A && A.online ? A.online() : navigator.onLine;
+    return { app: !!A, wispr: w, online };
+  };
+  // ---------- one-tap listening ----------
+  // The mic button listens with the phone's own speech recognition: Android's SpeechRecognizer in the app
+  // (VoiceInput.java), the browser's Web Speech API elsewhere. This is not Wispr Flow and is never labelled as such.
+  // Wispr Flow stays available through the keyboard ("Type or use Wispr Flow").
+  const SPEECH_LANG = { en: "en-IN", te: "te-IN", hi: "hi-IN", mr: "mr-IN", kn: "kn-IN" };
+  FIN.listener = (function () {
+    const A = window.BalamitraAndroid;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    openModal(`<div class="row-between"><strong style="font-size:14px;">Voice or typed command</strong>${FIN.closeBtn}</div>
+    let handler = null, rec = null, on = false;
+    const emit = (e) => { if (e.type === "ready") { on = true; FIN.setListening(true); } if (e.type === "end" || e.type === "error") { on = false; FIN.setListening(false); } if (handler) handler(e); };
+    window.BMVoice = { onEvent: emit };
+    const kind = A && A.speechAvailable && A.speechAvailable() ? "android" : !A && SR ? "browser" : null;
+    function start(lang) {
+      if (!kind) return false;
+      if (kind === "android") { A.startListening(lang); return true; }
+      try {
+        rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = false;
+        rec.onstart = () => emit({ type: "ready" });
+        rec.onspeechstart = () => emit({ type: "speaking" });
+        rec.onresult = (ev) => { const r = ev.results[ev.results.length - 1]; const text = [...ev.results].map((x) => x[0].transcript).join(" "); emit({ type: r.isFinal ? "final" : "partial", text }); };
+        rec.onerror = (ev) => emit({ type: "error", message: ev.error === "no-speech" ? "nothing-heard" : ev.error === "network" ? "network" : ev.error === "not-allowed" ? "permission" : "other" });
+        rec.onend = () => { rec = null; if (on) emit({ type: "end" }); };
+        rec.start(); return true;
+      } catch (e) { rec = null; return false; }
+    }
+    function stop() {
+      if (kind === "android") A.stopListening(); else if (rec) { try { rec.abort(); } catch (e) {} rec = null; }
+      if (on) emit({ type: "end" });
+    }
+    return { kind, start, stop, isOn: () => on, onEvent: (h) => (handler = h) };
+  })();
+
+  function voiceStatusHtml() {
+    const v = FIN.voiceEnv(), lang = appState.lang || "en";
+    const parts = [];
+    if (FIN.listener.kind) parts.push(`<div class="voice-howto"><strong>${esc(L("Tap the mic and speak. Balamitra listens only while the mic is gold."))}</strong> <span>${esc(L("Listening uses this phone's speech recognition, not Wispr Flow."))}</span></div>`);
+    if (!v.online) parts.push(`<div class="fin-warn"><strong>${esc(L("No internet."))}</strong> ${esc(L("Speech recognition may not work without internet unless this phone has the offline language pack. Wispr Flow needs internet. You can always type. Balamitra itself works without internet and saves everything on this phone."))}</div>`);
+    if (v.app && v.wispr && !v.wispr.installed) parts.push(`<div class="fin-note">${esc(L("Wispr Flow is not installed on this phone."))} <button type="button" class="btn btn-outline btn-sm" id="get-wispr">${esc(L("Get Wispr Flow"))}</button> ${esc(L("Until then, type or use your keyboard's microphone."))}</div>`);
+    else if (v.app && v.wispr && !v.wispr.androidOk) parts.push(`<div class="fin-note">${esc(L("Wispr Flow needs Android 13 or later. On this phone, type or use your keyboard's microphone."))}</div>`);
+    else if (v.app && v.wispr && v.online) parts.push(`<div class="fin-note">${esc(L("For long notes, tap “Type or use Wispr Flow”, then tap the Wispr Flow bubble beside the keyboard and speak."))}</div>`);
+    else if (!v.app) parts.push(`<div class="fin-note">${esc(L("Speak with Wispr Flow (Flow Bar on a computer, Flow Bubble on Android) into the box below, or type."))}</div>`);
+    if (!v.app || (v.wispr && v.wispr.installed)) {
+      const needsPick = ["te", "kn", "mr"].includes(lang);
+      parts.push(`<details class="voice-lang"><summary>${esc(L("Wispr Flow language"))}: ${esc(LANG_NAME[lang] || "English")}</summary><p>${esc(L("Wispr Flow chooses its language from its own settings, not from Balamitra. In Wispr Flow open Settings, then Languages, select this language and tap Save."))}</p>${needsPick ? `<p>${esc(L("Wispr Flow does not recognise this language from speech by itself. Select it explicitly, and keep only one such language selected. If it is not in Wispr's list, Wispr Flow cannot dictate it: type instead."))}</p>` : ""}${lang === "hi" ? `<p>${esc(L("For mixed Hindi and English speech, select Hinglish in Wispr Flow."))}</p>` : ""}${v.app && v.wispr && v.wispr.installed ? `<button type="button" class="btn btn-outline btn-sm" id="open-wispr">${esc(L("Open Wispr Flow settings"))}</button>` : ""}</details>`);
+    }
+    return parts.join("");
+  }
+
+  // Spoken confirmation and correction, in the five interface languages.
+  FIN.voice = (function () {
+    const clean = (t) => String(t || "").trim().toLowerCase().replace(/[.!?।,\s]+$/u, "").replace(/^[\s,]+/, "");
+    const YES = /^(yes|yeah|yep|yes please|ok|okay|confirm|save|save it|correct|right|go ahead|haan|haa|ha|हाँ|हां|हा|जी हाँ|ठीक है|सही है|सेव करो|सेव करें|पुष्टि करें|అవును|సరే|ఓకే|సేవ్ చేయి|సేవ్ చేయండి|కరెక్ట్|होय|हो|बरोबर|ठीक आहे|सेव्ह करा|ಹೌದು|ಸರಿ|ಓಕೆ|ಉಳಿಸಿ|ಸೇವ್ ಮಾಡಿ)$/u;
+    const NO = /^(no|nope|cancel|stop|don't|do not|नहीं|ना|रद्द करो|रद्द करें|रद्द|వద్దు|రద్దు|రద్దు చేయి|కాదు|नाही|नको|रद्द करा|ಬೇಡ|ಇಲ್ಲ|ರದ್ದು|ರದ್ದು ಮಾಡಿ)$/u;
+    const CUE = /^(no|not|actually|sorry|change it to|change to|make it|correction|it is|it's|नहीं|असल में|बदलो|కాదు|మార్చు|नाही|बदला|ಅಲ್ಲ|ಬದಲಿಸಿ)[,\s]+/iu;
+    const NUM = /(\d+(?:\.\d+)?)\s*(kg|kilo|kilos|kilograms?|किलो|కిలో|కిలోలు|ಕಿಲೋ|cm|centimet(?:er|re)s?|सेमी|సెం\.?మీ|ಸೆಂ\.?ಮೀ)?/giu;
+    const unitOf = (u) => !u ? "" : /^(kg|kilo|किलो|కిలో|ಕಿಲೋ)/iu.test(u) ? "kg" : "cm";
+    /** "no, 8.6 kg" after "Ananya weight 8.4 kg" -> "Ananya weight 8.6 kg". Longer sentences replace the command. */
+    function correct(prev, said) {
+      const s = String(said).trim();
+      const cue = CUE.test(s);
+      const body = s.replace(CUE, "").trim();
+      const nums = [...body.matchAll(NUM)];
+      const prevNums = [...String(prev).matchAll(NUM)];
+      if (nums.length === 1 && prevNums.length && (cue || body.split(/\s+/).length <= 3)) {
+        const [, val, unit] = nums[0];
+        const want = unitOf(unit);
+        const target = prevNums.find((m) => want && unitOf(m[2]) === want) || prevNums[prevNums.length - 1];
+        const end = target.index + (target[2] ? target[0].length : target[1].length);
+        return prev.slice(0, target.index) + val + prev.slice(target.index + target[1].length, end) + prev.slice(end);
+      }
+      if (cue && body.split(/\s+/).length <= 3) return `${prev} ${body}`;
+      return s;
+    }
+    return { isYes: (t) => YES.test(clean(t)), isNo: (t) => NO.test(clean(t)), correct };
+  })();
+
+  // The mic button changes colour only while Balamitra is waiting for voice input (the voice sheet is open).
+  FIN.setListening = function (on) {
+    const f = document.getElementById("cmd-fab"); if (!f) return;
+    f.classList.toggle("listening", !!on); f.setAttribute("aria-pressed", on ? "true" : "false");
+    f.setAttribute("aria-label", on ? "Listening. Tap to stop." : "Speak to Balamitra");
+  };
+  (function watchSheet() {
+    const m = document.getElementById("modal-root");
+    if (!m) { document.addEventListener("DOMContentLoaded", watchSheet); return; }
+    new MutationObserver(() => { if (m.classList.contains("hidden") || !document.getElementById("cmd-text")) { if (FIN.listener && FIN.listener.isOn()) FIN.listener.stop(); FIN.setListening(false); } }).observe(m, { attributes: true, attributeFilter: ["class"], childList: true });
+  })();
+
+  FIN.openCommand = async function (prefill, opts) {
+    opts = opts || {};
+    openModal(`<div class="row-between"><strong style="font-size:15px;">Speak to Balamitra</strong>${FIN.closeBtn}</div>
+      <ol class="voice-steps" aria-label="Steps">
+        <li data-step="dictate">Speak or type</li><li data-step="understand">Balamitra understands</li><li data-step="confirm">You confirm</li><li data-step="save">Saved</li>
+      </ol>
+      <div id="voice-status" class="voice-status">${voiceStatusHtml()}</div>
       <div class="fin-form">
-        <label for="cmd-text">Say it with Wispr Flow, the mic button, or type it</label>
-        <textarea id="cmd-text" name="command" class="cmd-text" aria-label="Command text" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="For example: Distributed nutrition to 24 pregnant women, 2 absent"></textarea>
+        <label for="cmd-text">Your words</label>
+        <textarea id="cmd-text" name="command" class="cmd-text" aria-label="Your words" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="For example: Record Ananya's weight as 8.4 kg"></textarea>
+        <div id="voice-state" class="voice-state" role="status" aria-live="polite">Waiting for your words…</div>
         <div class="fin-row">
-          ${SR ? `<select id="cmd-lang" class="select" aria-label="Speech language" style="width:auto;padding:6px 10px;font-size:12px;"><option value="en-IN">English</option><option value="te-IN" ${appState.lang === "te" ? "selected" : ""}>తెలుగు</option><option value="hi-IN" ${appState.lang === "hi" ? "selected" : ""}>हिन्दी</option></select><button class="btn btn-outline" id="cmd-mic" type="button" aria-pressed="false">Mic</button>` : `<span class="fin-note">This browser has no built-in speech input. Use Wispr Flow or your keyboard's mic key.</span>`}
+          <button class="btn btn-outline" id="cmd-listen" type="button" ${FIN.listener.kind ? "" : "hidden"}>Listen again</button>
+          <button class="btn btn-outline" id="cmd-kb" type="button">Type or use Wispr Flow</button>
           <button class="btn btn-primary" id="cmd-go" type="button">Understand</button>
         </div>
+        <div id="cmd-current" class="voice-current" hidden></div>
         <div id="cmd-out" aria-live="polite"></div>
         <div id="cmd-sug"></div>
       </div>`);
-    const ta = $("#cmd-text"); ta.value = prefill || ""; ta.focus();
-    const st = { choices: {}, parsed: null };
+    const ta = $("#cmd-text");
+    const st = { choices: {}, parsed: null, text: "", pending: null };
     const out = $("#cmd-out");
-    const run = async () => {
-      const text = ta.value.trim(); if (!text) { out.innerHTML = `<div class="fin-err">Type or say something first.</div>`; return; }
+    const stateEl = $("#voice-state");
+    const setStage = (k) => document.querySelectorAll(".voice-steps li").forEach((li) => { const order = ["dictate", "understand", "confirm", "save"]; li.classList.toggle("active", li.dataset.step === k); li.classList.toggle("done", order.indexOf(li.dataset.step) < order.indexOf(k)); });
+    const say = (t) => { stateEl.textContent = L(t); };
+    // Voice session: started by the mic tap; it keeps listening for "yes" / "no" / a correction after a preview and
+    // stops after a save, a cancel, or when the sheet closes. Without speech recognition, words come from the keyboard.
+    let voiceSession = !!opts.voice;
+    const showKb = () => { ta.focus(); if (window.BalamitraAndroid && BalamitraAndroid.showKeyboard) BalamitraAndroid.showKeyboard(); };
+    const listen = () => {
+      ta.value = ""; lastLen = 0;
+      if (voiceSession && FIN.listener.kind && FIN.listener.start(SPEECH_LANG[appState.lang] || "en-IN")) { say("Starting to listen…"); return; }
+      showKb();
+    };
+    const listenAgain = () => { if (voiceSession) listen(); else { ta.value = ""; lastLen = 0; showKb(); } };
+    FIN.listener.onEvent((e) => {
+      if (!document.getElementById("cmd-text")) return;
+      if (e.type === "ready") say("Listening… speak now.");
+      else if (e.type === "speaking") say("Hearing you…");
+      else if (e.type === "partial") { ta.value = e.text; lastLen = ta.value.length; }
+      else if (e.type === "final") { ta.value = e.text || ""; lastLen = ta.value.length; if (ta.value.trim()) handleWords(); else say("Nothing was heard. Tap the mic to try again."); }
+      else if (e.type === "error") {
+        const msg = { "nothing-heard": "Nothing was heard. Tap the mic to try again.", network: "Speech recognition needs internet on this phone. Type instead, or download the offline language in the phone's speech settings.", permission: "Microphone permission was not given. Allow it in the phone's settings, or type.", language: "This phone's speech recognition does not support this language yet. Type instead, or switch the language.", busy: "The microphone is busy. Try again." }[e.message] || "Speech recognition did not work. Type instead.";
+        say(msg);
+      }
+    });
+    $("#cmd-listen").onclick = () => { voiceSession = true; st.choices = st.pending ? st.choices : {}; listen(); };
+    $("#cmd-kb").onclick = () => { voiceSession = false; FIN.listener.stop(); say("Type, or tap the Wispr Flow bubble beside the keyboard and speak."); showKb(); };
+    const showCurrent = () => {
+      const c = $("#cmd-current"); if (!st.text) { c.hidden = true; return; }
+      c.hidden = false; c.innerHTML = `<span>${esc(L("Command"))}:</span> <strong data-noi18n>${esc(st.text)}</strong> <button type="button" class="btn btn-outline btn-sm" id="cmd-edit">${esc(L("Edit"))}</button>`;
+      $("#cmd-edit").onclick = () => { ta.value = st.text; st.pending = null; ta.focus(); };
+    };
+    const gw = $("#get-wispr"); if (gw) gw.onclick = () => BalamitraAndroid.openWisprStore();
+    const ow = $("#open-wispr"); if (ow) ow.onclick = () => BalamitraAndroid.openWispr();
+    const run = async (given) => {
+      const text = (given != null ? given : st.text || ta.value).trim(); if (!text) { out.innerHTML = `<div class="fin-err">Type or say something first.</div>`; return; }
+      st.text = text; showCurrent(); setStage("understand"); say("Understanding…");
       out.innerHTML = `<div class="fin-note">Understanding…</div>`;
       let r;
       try { r = await BM.api("POST", "/api/commands/parse", { text, choices: st.choices }); }
@@ -234,6 +395,16 @@
       h += `</div>`; out.innerHTML = h;
       bindNeeds(p); const cf = $("#cmd-confirm"); if (cf) cf.onclick = () => confirm_(p); const cn = $("#cmd-cancel"); if (cn) cn.onclick = () => { out.innerHTML = ""; st.choices = {}; };
       if (!p.ok && p.suggestions) $("#cmd-sug").innerHTML = sug(p.suggestions);
+      afterShow(p);
+    };
+    // After a preview: wait for a spoken "yes", "no" or a correction. The box is emptied first because Wispr Flow
+    // only inserts into an empty text box.
+    const afterShow = (p) => {
+      if (p.canExecute) {
+        st.pending = p; setStage("confirm");
+        say(p.readOnly ? "Say “yes” to open it, or say something else." : "Check the details. Say “yes” to save, “no” to cancel, or say a correction such as “8.6 kg”.");
+      } else { st.pending = null; setStage("understand"); say("Not ready yet. Say it again with the missing detail, or choose it above."); }
+      listenAgain();
     };
     const needsHtml = (n, i) => {
       const id = "need-" + i;
@@ -257,41 +428,55 @@
       return "";
     };
     const confirm_ = async (p) => {
-      const btn = $("#cmd-confirm"); btn.disabled = true;
+      const btn = $("#cmd-confirm"); if (btn) btn.disabled = true;
       let r;
-      try { r = await BM.api("POST", "/api/commands/execute", { text: ta.value.trim(), choices: st.choices }); }
-      catch (e) { out.innerHTML = `<div class="fin-err">Connection lost before saving. Use "Save command for later".</div>`; offlineFallback(ta.value.trim()); return; }
+      st.pending = null;
+      try { r = await BM.api("POST", "/api/commands/execute", { text: st.text, choices: st.choices }); }
+      catch (e) { out.innerHTML = `<div class="fin-err">Connection lost before saving. Use "Save command for later".</div>`; offlineFallback(st.text); return; }
       if (r.queued) { out.innerHTML = `<div class="fin-ok">Saved on this device. It will be sent when you are online.</div>`; return; }
       if (!r.ok) { out.innerHTML = `<div class="fin-err">${esc(r.json.error || "Not saved.")}</div>`; show(r.json.parsed || p); return; }
       const j = r.json;
       if (j.readOnly && j.result && j.result.navigate) { closeModal(); appState.tab = j.result.navigate.tab; appState.selectedChildId = null; if (j.result.navigate.report) FIN.pending = { report: true }; render(); return; }
       if (j.readOnly) { closeModal(); return; }
       out.innerHTML = `<div class="fin-ok"><strong>Saved.</strong> ${esc(j.summary || "")}<br/>Updated: ${(j.updated || []).map(esc).join(", ")}.</div>${(j.warnings || []).map((w) => `<div class="fin-warn">${esc(w)}</div>`).join("")}${(j.stockWarnings || []).map((w) => `<div class="fin-warn">${esc(w)}</div>`).join("")}<div class="fin-row"><button class="btn btn-primary btn-sm" id="cmd-new">New command</button><button class="btn btn-outline btn-sm" onclick="closeModal()">Close</button></div>`;
-      $("#cmd-new").onclick = () => { ta.value = ""; st.choices = {}; out.innerHTML = ""; ta.focus(); };
+      setStage("save"); say("Saved. Tap the mic for the next command, or close.");
+      st.text = ""; st.choices = {}; showCurrent(); voiceSession = false; FIN.listener.stop();
+      $("#cmd-new").onclick = () => { st.text = ""; st.choices = {}; out.innerHTML = ""; setStage("dictate"); say("Waiting for your words…"); listenAgain(); };
       FIN.refresh();
     };
     const sug = (list) => `<div class="fin-note">Try saying:</div><div class="cmd-sug">${list.map((s) => `<button type="button" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>`;
-    BM.api("GET", "/api/commands/suggestions").then((r) => { if (r.ok && !out.innerHTML) { $("#cmd-sug").innerHTML = sug(r.json.suggestions); } }).catch(() => {});
-    $("#cmd-sug").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) { ta.value = b.dataset.s; st.choices = {}; run(); } };
-    $("#cmd-go").onclick = () => { st.choices = {}; run(); };
-    ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); st.choices = {}; run(); } };
-    if (SR) {
-      let rec = null;
-      $("#cmd-mic").onclick = () => {
-        const b = $("#cmd-mic");
-        if (rec) { rec.stop(); return; }
-        rec = new SR(); rec.lang = $("#cmd-lang").value; rec.interimResults = true; rec.continuous = false;
-        b.textContent = "Stop"; b.setAttribute("aria-pressed", "true");
-        rec.onresult = (ev) => { ta.value = [...ev.results].map((x) => x[0].transcript).join(" "); };
-        rec.onerror = () => { out.innerHTML = `<div class="fin-warn">The microphone could not be used. You can type, or use Wispr Flow.</div>`; };
-        rec.onend = () => { rec = null; b.textContent = "Mic"; b.setAttribute("aria-pressed", "false"); if (ta.value.trim()) { st.choices = {}; run(); } };
-        try { rec.start(); } catch (e) { rec = null; }
-      };
-    }
-    if (prefill) run();
+    BM.api("GET", "/api/commands/suggestions?lang=" + encodeURIComponent((window.BMI18N && BMI18N.lang()) || "en")).then((r) => { if (r.ok && !out.innerHTML) { $("#cmd-sug").innerHTML = sug(r.json.suggestions); } }).catch(() => {});
+    $("#cmd-sug").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) { st.choices = {}; st.pending = null; run(b.dataset.s); } };
+    // One handler for every way words arrive (Wispr Flow, keyboard mic, typing): yes / no / correction / new command.
+    const handleWords = () => {
+      clearTimeout(settle); bigInsert = false;
+      const words = ta.value.trim(); if (!words) return;
+      if (st.pending) {
+        if (FIN.voice.isYes(words)) { ta.value = ""; lastLen = 0; confirm_(st.pending); return; }
+        if (FIN.voice.isNo(words)) { st.pending = null; st.text = ""; st.choices = {}; out.innerHTML = `<div class="fin-note">Cancelled. Nothing was changed.</div>`; showCurrent(); setStage("dictate"); say("Waiting for your words…"); voiceSession = false; FIN.listener.stop(); return; }
+        const fixed = FIN.voice.correct(st.text, words);
+        st.choices = {}; run(fixed); return;
+      }
+      st.choices = {}; run(words);
+    };
+    $("#cmd-go").onclick = handleWords;
+    ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleWords(); } };
+    // Dictated text arrives in one go; typed text arrives a letter at a time. Dictation is read automatically after a
+    // short pause; typing waits for Enter or the Understand button.
+    let lastLen = 0, bigInsert = false, settle = null;
+    ta.addEventListener("input", () => {
+      const len = ta.value.length;
+      if (len - lastLen >= 6 || (st.pending && (FIN.voice.isYes(ta.value) || FIN.voice.isNo(ta.value)))) bigInsert = true;
+      lastLen = len;
+      if (!ta.value.trim()) return;
+      if (!st.pending) setStage("dictate");
+      say(bigInsert ? "Words received. Reading them in a moment…" : "Typing… press Enter or Understand when done.");
+      clearTimeout(settle);
+      if (bigInsert) settle = setTimeout(handleWords, 1300);
+    });
+    setStage("dictate");
+    if (prefill) { voiceSession = false; run(prefill); } else if (opts.voice) listen(); else showKb();
   };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("login-gate")) { const m = document.getElementById("modal-root"); if (m && !m.classList.contains("hidden")) { closeModal(); return; } } if (e.altKey && (e.key === "v" || e.key === "V") && BM.user) { e.preventDefault(); FIN.openCommand(); } });
 
-  // lightweight language switching keeps working: re-render rebuilds nav labels
-  document.querySelectorAll(".lang-btn").forEach((b) => b.addEventListener("click", () => setTimeout(() => { if (BM.user) render(); }, 0)));
 })();

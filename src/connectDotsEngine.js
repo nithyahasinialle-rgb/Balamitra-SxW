@@ -62,6 +62,20 @@ function connectTheDots(child, growths, nutritions, developments, lang = "en") {
         recommendation: "इस सप्ताह ऊर्जा-युक्त खिचड़ी, दाल व अंडे के साथ हल्की बैठने वाली गतिविधियां कराएं।"
       };
     }
+    if (lang === "mr") {
+      return {
+        headline: "📉 अलीकडील ताप — वजन घट आणि थकवा यांचा संबंध",
+        story: `${child.name} चे वजन ${prevW} किलोवरून ${latestW} किलो झाले आहे. याच काळात ताप आणि भूक कमी झाल्याने खेळताना थकवा दिसला.`,
+        recommendation: "या आठवड्यात ऊर्जा देणारी खिचडी, डाळ आणि अंडे यांसोबत हलक्या, बसून करण्याच्या कृती घ्या."
+      };
+    }
+    if (lang === "kn") {
+      return {
+        headline: "📉 ಇತ್ತೀಚಿನ ಜ್ವರ — ತೂಕ ಇಳಿಕೆ ಮತ್ತು ಆಯಾಸದ ಸಂಬಂಧ",
+        story: `${child.name} ತೂಕ ${prevW} ಕೆಜಿಯಿಂದ ${latestW} ಕೆಜಿಗೆ ಇಳಿದಿದೆ. ಇದೇ ಸಮಯದಲ್ಲಿ ಜ್ವರ ಮತ್ತು ಹಸಿವು ಕಡಿಮೆಯಾಗಿ ಆಟದಲ್ಲಿ ಆಯಾಸ ಕಂಡುಬಂದಿದೆ.`,
+        recommendation: "ಈ ವಾರ ಶಕ್ತಿ ನೀಡುವ ಕಿಚಡಿ, ಬೇಳೆ ಮತ್ತು ಮೊಟ್ಟೆಯೊಂದಿಗೆ ಹಗುರವಾದ, ಕುಳಿತು ಮಾಡುವ ಚಟುವಟಿಕೆಗಳನ್ನು ಮಾಡಿಸಿ."
+      };
+    }
     return {
       headline: "📉 Post-Illness Weight Dip Linked to Classroom Fatigue",
       story: `${child.name}'s weight shifted from ${prevW} kg to ${latestW} kg alongside a reported illness episode and reduced appetite, explaining recent fatigue during cup-stacking.`,
@@ -115,7 +129,11 @@ function getWhatChangedSummary(child, growths, developments, lang = "en") {
       ? `${child.name} కోసం ఇంకా బరువు కొలతలు నమోదు కాలేదు.`
       : lang === "hi"
         ? `${child.name} के लिए अभी तक वजन माप दर्ज नहीं है।`
-        : `No weight measurements recorded yet for ${child.name}.`;
+        : lang === "mr"
+          ? `${child.name} साठी अजून वजनाची नोंद नाही.`
+          : lang === "kn"
+            ? `${child.name} ಗೆ ಇನ್ನೂ ತೂಕದ ಅಳತೆ ದಾಖಲಾಗಿಲ್ಲ.`
+            : `No weight measurements recorded yet for ${child.name}.`;
   }
 
   const deltaW = prev ? (latest.weightKg - prev.weightKg).toFixed(1) : null;

@@ -1,22 +1,90 @@
 /**
  * Stand-ins for the few Node built-ins the server code uses (fs, path, crypto, process, Buffer),
- * so it runs inside the app's WebView. Records are saved on the phone:
- *  - in the Android app, through window.BalamitraAndroid.readData/writeData (a private file in app storage);
- *  - in a plain browser (for testing), in localStorage.
+ * so it runs inside the app's WebView.
+ *
+ * Records: the server code saves its whole store as one JSON document (src/store.js, DATA_FILE). Here that save is
+ * split into rows and only the collections that changed are written:
+ *  - in the Android app, to the on-device SQLite database (window.BalamitraAndroid.dbLoad/dbSave, LocalDb.java);
+ *  - in a plain browser (for testing), to localStorage in the same row format.
+ * Lists are stored in chunks of 200 records ("children#0"), lookup tables one entry per row ("visualImages/<id>"),
+ * anything else whole ("ops="). Records saved by version 1.1.0 (a JSON file) are migrated once.
  */
 const DATA_NAME = "balamitra.json";
+const CHUNK = 200;
 
-const storage = (() => {
-  const A = typeof window !== "undefined" && window.BalamitraAndroid && typeof window.BalamitraAndroid.readData === "function" ? window.BalamitraAndroid : null;
-  if (A) return { read: () => A.readData() || null, write: (s) => A.writeData(s) };
-  return { read: () => localStorage.getItem("balamitra-db"), write: (s) => localStorage.setItem("balamitra-db", s) };
-})();
+const A = typeof window !== "undefined" && window.BalamitraAndroid && typeof window.BalamitraAndroid.dbLoad === "function" ? window.BalamitraAndroid : null;
+const backend = A
+  ? { load: () => A.dbLoad() || "", save: (payload) => A.dbSave(payload), legacy: () => (A.legacyData ? A.legacyData() || "" : ""), migrated: () => A.legacyMigrated && A.legacyMigrated() }
+  : {
+      load: () => localStorage.getItem("balamitra-rows") || "",
+      save: (payload) => {
+        const rows = JSON.parse(localStorage.getItem("balamitra-rows") || "[]");
+        const p = JSON.parse(payload);
+        const keep = rows.filter((r) => !(r[1] in p));
+        Object.keys(p).forEach((c) => p[c].forEach(([k, d]) => keep.push([k, c, JSON.parse(d)])));
+        localStorage.setItem("balamitra-rows", JSON.stringify(keep));
+        return true;
+      },
+      legacy: () => localStorage.getItem("balamitra-db") || "",
+      migrated: () => localStorage.removeItem("balamitra-db")
+    };
+
+function toRows(name, value) {
+  if (Array.isArray(value)) {
+    const rows = [];
+    for (let i = 0; i < value.length || i === 0; i += CHUNK) rows.push([`${name}#${String(i / CHUNK).padStart(5, "0")}`, JSON.stringify(value.slice(i, i + CHUNK))]);
+    return rows;
+  }
+  if (value && typeof value === "object" && Object.keys(value).length) return Object.keys(value).map((k) => [`${name}/${k}`, JSON.stringify(value[k])]);
+  return [[`${name}=`, JSON.stringify(value === undefined ? null : value)]];
+}
+function fromRows(rows) {
+  const out = {};
+  const sorted = rows.slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  for (const [key, coll, data] of sorted) {
+    const rest = key.slice(coll.length);
+    if (rest[0] === "#") out[coll] = (out[coll] || []).concat(data);
+    else if (rest[0] === "/") { out[coll] = out[coll] && !Array.isArray(out[coll]) ? out[coll] : {}; out[coll][rest.slice(1)] = data; }
+    else out[coll] = data;
+  }
+  return out;
+}
+
+const last = {}; // collection -> the rows last written, as text
+let migrating = false;
+const storage = {
+  read() {
+    const raw = backend.load();
+    if (raw) {
+      const doc = fromRows(JSON.parse(raw));
+      Object.keys(doc).forEach((c) => (last[c] = JSON.stringify(toRows(c, doc[c]))));
+      return JSON.stringify(doc);
+    }
+    const legacy = backend.legacy();
+    if (legacy) { migrating = true; return legacy; }
+    return null;
+  },
+  write(text) {
+    const doc = JSON.parse(text);
+    const payload = {};
+    for (const c of Object.keys(doc)) {
+      const rows = toRows(c, doc[c]);
+      const s = JSON.stringify(rows);
+      if (last[c] !== s) payload[c] = rows;
+    }
+    if (!Object.keys(payload).length) return;
+    if (backend.save(JSON.stringify(payload)) === false) { console.warn("Saving to the on-device database failed."); return; }
+    Object.keys(payload).forEach((c) => (last[c] = JSON.stringify(payload[c])));
+    if (migrating) { migrating = false; backend.migrated(); }
+  }
+};
 
 let pending = null;
+let loaded; // the first load, read once
 const isData = (f) => typeof f === "string" && (f === DATA_NAME || f === DATA_NAME + ".tmp");
 const fs = {
-  existsSync: (f) => isData(f) && !!storage.read(),
-  readFileSync: (f) => { if (!isData(f)) throw new Error("ENOENT " + f); return storage.read(); },
+  existsSync: (f) => { if (!isData(f)) return false; if (loaded === undefined) loaded = storage.read(); return !!loaded; },
+  readFileSync: (f) => { if (!isData(f)) throw new Error("ENOENT " + f); const t = loaded !== undefined ? loaded : storage.read(); loaded = undefined; return t; },
   writeFileSync: (f, s) => { if (!isData(f)) throw new Error("EACCES " + f); if (f.endsWith(".tmp")) pending = s; else storage.write(s); },
   renameSync: () => { if (pending != null) { storage.write(pending); pending = null; } },
   mkdirSync: () => {}
@@ -87,4 +155,4 @@ const processShim = {
   runExit: () => exitHandlers.forEach((fn) => { try { fn(); } catch (e) { console.warn(e); } })
 };
 
-module.exports = { fs, path, crypto, Buffer: BufferShim, process: processShim, sha256 };
+module.exports = { fs, path, crypto, Buffer: BufferShim, process: processShim, sha256, needsMigration: () => migrating, toRows, fromRows };

@@ -4,10 +4,20 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- One-tap listening on the mic button (asked the first time it is pressed). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <!-- Android 11+: to reach the phone's speech recognition service for one-tap listening. -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- To tell the user whether Wispr Flow is installed, and to open it. -->
+        <package android:name="com.wispr.flowapp" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="market" />
+        </intent>
     </queries>
 
     <application

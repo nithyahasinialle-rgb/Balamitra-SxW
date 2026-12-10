@@ -12,7 +12,7 @@ function emptyExtras() {
   return {
     mothers: [], distributions: [], homeVisits: [], healthEvents: [], referrals: [],
     visualObservations: [], visualImages: {}, preschoolAttendance: {}, classroomActivities: [],
-    stockReceipts: [], audit: [], ops: {}
+    stockReceipts: [], activityMedia: [], mediaImages: {}, mediaConsents: {}, audit: [], ops: {}
   };
 }
 
@@ -34,7 +34,7 @@ function audit(db, user, action, entityType, entityId, summary, extra = {}) {
 const FILE = process.env.DATA_FILE;
 const KEYS = ["children", "growthObservations", "nutritionObservations", "developmentObservations", "attendanceMap", "workerFeedbackLogs",
   "mothers", "distributions", "homeVisits", "healthEvents", "referrals", "visualObservations", "visualImages", "preschoolAttendance",
-  "classroomActivities", "stockReceipts", "audit", "ops"];
+  "classroomActivities", "stockReceipts", "activityMedia", "mediaImages", "mediaConsents", "audit", "ops"];
 let timer = null, dirty = null;
 function flush() {
   if (!FILE || !dirty) return;

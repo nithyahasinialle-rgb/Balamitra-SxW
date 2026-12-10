@@ -1,10 +1,20 @@
 Balamitra.apk (standalone: runs and stores everything on the phone, no server needed)
 package: org.balamitra.app
-version: 1.1.0 (code 2)
+version: 1.2.0 (code 3)
 minSdk 24, targetSdk 36, compileSdk 36
-build type: debug (signed with the Android debug certificate, APK Signature Scheme v2)
-size: 973461 bytes
-sha256: 40cfcddbaed6502c210e1ffd8735af411ca8dad8b69cdb652e70cf993a72db0b
-built: 2026-12-10 12:07 IST
-installation on a device: NOT verified (no device or emulator available)
-see FINAL_RELEASE_REPORT.md
+build type: debug (signed with the Android debug certificate, APK Signature Scheme v2; no release keystore exists in this repository)
+size: 1171329 bytes
+sha256: b9c5c4177f6aeb44306bd68bcd966e224396d42a6b34201b669d0af787084d52
+built: 2026-12-10 22:34 IST, from the working tree on top of commit ee4fc42 (the release commit that adds this file contains exactly that tree)
+signature check: apksigner verify passed (V2 signer, CN=Android Debug)
+permissions: INTERNET, ACCESS_NETWORK_STATE, CAMERA, RECORD_AUDIO (camera and microphone are asked for at runtime, only when used)
+features in this build:
+  - SQLite database on the phone (LocalDb), migration from the 1.1.0 JSON file
+  - floating voice button (bottom right): one tap starts Android speech recognition; Wispr Flow supported for dictation into the text box
+  - voice commands in English, Telugu, Hindi, Marathi and Kannada, with preview, spoken yes/no and spoken corrections
+  - whole interface in five languages (en, te, hi, mr, kn), switched in place
+  - activity photos with parent consent and manual child tagging; automatic face matching NOT enabled
+  - iOS-style interface (system font, grouped cards, bottom sheets, segmented language switch) in the existing Balamitra colours
+  - no charts or graphs
+installation on a device: NOT verified (no Android device or emulator was available)
+see FINAL_RELEASE_REPORT.md and INSTALLATION_GUIDE.md

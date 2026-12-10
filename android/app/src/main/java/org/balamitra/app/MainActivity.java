@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,6 +17,7 @@ import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -42,10 +45,15 @@ import java.util.Map;
  *
  * The pages are served to the WebView from the APK under a private https address (https://app.balamitra.local/)
  * that never touches the network. The server code runs inside the page and keeps its records in a private file
- * in the app's storage through readData/writeData below.
+ * in an on-device SQLite database (LocalDb) through dbLoad/dbSave below.
  *
  * Native help the web page gets through window.BalamitraAndroid:
- *  - readData() / writeData(json): the app's records, in files/balamitra.json (private to the app);
+ *  - dbLoad() / dbSave(payload): the app's records in SQLite (private to the app, see LocalDb);
+ *  - wisprStatus() / openWispr() / openWisprStore(): whether Wispr Flow is installed, and opening it or its
+ *    Play Store page. Wispr Flow offers no SDK or intent for other apps to start a dictation; it dictates through
+ *    its own Flow Bubble into whichever text box is focused, so Balamitra only focuses its command box for it;
+ *  - showKeyboard() / online(): show the keyboard for the focused box (the Flow Bubble appears with it), and
+ *    whether the phone has internet (Wispr Flow needs it; Balamitra itself does not);
  *  - shareFile(name, text, mime): saves an export to Downloads/Balamitra (Android 10+) and opens the share sheet;
  *  - print(title): Android's print screen for the page, which also offers "Save as PDF".
  * Photo inputs with capture="environment" open the camera; the photo is handed back to the page.
@@ -53,18 +61,23 @@ import java.util.Map;
 public class MainActivity extends Activity {
     static final String HOST = "app.balamitra.local";
     static final String HOME = "https://" + HOST + "/";
-    static final String DATA_FILE = "balamitra.json";
+    static final String WISPR_PACKAGE = "com.wispr.flowapp"; // Wispr Flow on Google Play
     static final int REQ_FILE = 1;
     static final int REQ_CAMERA_PERMISSION = 2;
+    static final int REQ_MIC_PERMISSION = 3;
 
     private WebView web;
     private ValueCallback<Uri[]> pendingChooser;
     private WebChromeClient.FileChooserParams pendingParams;
     private Uri pendingPhoto;
+    private LocalDb db;
+    private VoiceInput voice;
+    private String micLang = "en-IN";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        db = new LocalDb(this);
         FrameLayout root = new FrameLayout(this);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -207,6 +220,11 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_MIC_PERMISSION) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) voice().start(micLang);
+            else voice().send("error", "permission", 9);
+            return;
+        }
         if (requestCode != REQ_CAMERA_PERMISSION) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) openCamera();
         else { Toast.makeText(this, "Camera not allowed. Choose a saved photo instead.", Toast.LENGTH_LONG).show(); openPicker(); }
@@ -226,22 +244,84 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() { return BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"; }
 
-        /** The app's records (JSON), or "" before anything is saved. */
+        // ---- on-device database ----
         @JavascriptInterface
-        public String readData() {
-            File f = new File(getFilesDir(), DATA_FILE);
+        public String dbLoad() { return db.loadAll(); }
+
+        @JavascriptInterface
+        public boolean dbSave(String payload) { return db.save(payload); }
+
+        /** Records saved by version 1.1.0 (a JSON file), read once on the first start after the update. */
+        @JavascriptInterface
+        public String legacyData() {
+            File f = LocalDb.legacyFile(MainActivity.this);
             if (!f.exists()) return "";
             try (InputStream in = new java.io.FileInputStream(f)) { return read(in, Integer.MAX_VALUE); }
             catch (Exception e) { return ""; }
         }
 
-        /** Saves the records: written to a temporary file first, then swapped in, so a crash never leaves half a file. */
+        /** Called after the legacy records are safely in SQLite. */
         @JavascriptInterface
-        public boolean writeData(String json) {
-            File tmp = new File(getFilesDir(), DATA_FILE + ".tmp");
-            try (OutputStream o = new FileOutputStream(tmp)) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
-            catch (Exception e) { return false; }
-            return tmp.renameTo(new File(getFilesDir(), DATA_FILE));
+        public void legacyMigrated() {
+            File f = LocalDb.legacyFile(MainActivity.this);
+            if (f.exists()) f.renameTo(new File(getFilesDir(), "balamitra.json.migrated"));
+        }
+
+        @JavascriptInterface
+        public void dbClear() { db.clear(); }
+
+        // ---- one-tap listening: Android's speech recognition (not Wispr Flow) ----
+        @JavascriptInterface
+        public boolean speechAvailable() { return android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this); }
+
+        @JavascriptInterface
+        public void startListening(String lang) {
+            runOnUiThread(() -> {
+                micLang = lang == null || lang.isEmpty() ? "en-IN" : lang;
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC_PERMISSION);
+                else voice().start(micLang);
+            });
+        }
+
+        @JavascriptInterface
+        public void stopListening() { runOnUiThread(() -> { if (voice != null) voice.stop(); }); }
+
+        // ---- Wispr Flow (an input method of its own; Balamitra cannot start its recording) ----
+        @JavascriptInterface
+        public String wisprStatus() {
+            boolean installed;
+            try { getPackageManager().getPackageInfo(WISPR_PACKAGE, 0); installed = true; }
+            catch (PackageManager.NameNotFoundException e) { installed = false; }
+            return "{\"installed\":" + installed + ",\"androidOk\":" + (Build.VERSION.SDK_INT >= 33) + ",\"sdk\":" + Build.VERSION.SDK_INT + "}";
+        }
+
+        @JavascriptInterface
+        public void openWispr() {
+            runOnUiThread(() -> {
+                Intent i = getPackageManager().getLaunchIntentForPackage(WISPR_PACKAGE);
+                if (i != null) startActivity(i); else openStore();
+            });
+        }
+
+        @JavascriptInterface
+        public void openWisprStore() { runOnUiThread(MainActivity.this::openStore); }
+
+        @JavascriptInterface
+        public void showKeyboard() {
+            runOnUiThread(() -> {
+                web.requestFocus();
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean online() {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         }
 
         /** Saves an export and opens the share sheet (WhatsApp, Drive, e-mail, Files). */
@@ -278,6 +358,22 @@ public class MainActivity extends Activity {
                 String t = title == null || title.isEmpty() ? "Balamitra" : title;
                 pm.print(t, web.createPrintDocumentAdapter(t), null);
             });
+        }
+    }
+
+    private VoiceInput voice() { if (voice == null) voice = new VoiceInput(this, web); return voice; }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (voice != null) voice.stop(); // never keep the microphone on in the background
+    }
+
+    private void openStore() {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + WISPR_PACKAGE))); }
+        catch (ActivityNotFoundException e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + WISPR_PACKAGE))); }
+            catch (ActivityNotFoundException ignored) { }
         }
     }
 

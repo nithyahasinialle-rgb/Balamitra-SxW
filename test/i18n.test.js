@@ -1,14 +1,26 @@
-// Translator used by the finale screens (public/finale-i18n.js), run without a browser.
+// The interface translator (public/i18n.js with public/locales/*.js), run without a browser.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const vm = require("vm");
 
+const LANGS = ["en", "te", "hi", "mr", "kn"];
 function load(lang) {
-  const ctx = { appState: { lang }, window: {}, document: { body: null, documentElement: {}, addEventListener() {} }, MutationObserver: class { observe() {} takeRecords() {} }, NodeFilter: {} };
+  const store = { "balamitra-lang": lang };
+  const ctx = {
+    appState: { lang }, window: {}, console,
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
+    document: { body: null, documentElement: { classList: { remove() {}, add() {}, toggle() {} }, setAttribute() {}, lang: "" }, addEventListener() {}, dispatchEvent() {} },
+    CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } },
+    MutationObserver: class { observe() {} takeRecords() { return []; } }, NodeFilter: {}
+  };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(__dirname + "/../public/finale-i18n.js", "utf8").replace("})();", "this.BMI18N = window.BMI18N; this.L = window.L; })();"), ctx);
-  return (s) => ctx.window.BMI18N.tr(s, lang);
+  for (const l of LANGS) vm.runInContext(fs.readFileSync(`${__dirname}/../public/locales/${l}.js`, "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(__dirname + "/../public/i18n.js", "utf8"), ctx);
+  const I = ctx.window.BMI18N;
+  const tr = (s) => I.tr(s, lang);
+  tr.api = I; tr.locales = ctx.window.BM_LOCALES;
+  return tr;
 }
 
 test("i18n: fixed text, tasks with numbers and names, server messages", () => {
@@ -25,15 +37,52 @@ test("i18n: fixed text, tasks with numbers and names, server messages", () => {
   assert.equal(te("Visible feature requiring professional assessment"), "నిపుణుల పరీక్ష అవసరమైన లక్షణం కనిపించింది");
 });
 
+test("i18n: Marathi and Kannada cover the same interface text", () => {
+  const mr = load("mr"), kn = load("kn");
+  assert.equal(mr("Today's tasks"), mr.locales.mr.messages["Today's tasks"]);
+  assert.notEqual(mr("Today's tasks"), "Today's tasks");
+  assert.notEqual(kn("Speak to Balamitra"), "Speak to Balamitra");
+  assert.equal(kn("Open referral to PHC (urgent)"), "PHC ಗೆ ರೆಫರಲ್ ತೆರೆದಿದೆ (ತುರ್ತು)");
+  assert.match(mr("Follow-up due: Swathi"), /Swathi/); // the name is kept
+  assert.doesNotMatch(mr("Follow-up due: Swathi"), /Follow-up/);
+  assert.match(kn("11 children need a growth measurement"), /^11 /); // the number is kept
+});
+
+test("i18n: every language has every message and every sentence pattern", () => {
+  const en = load("en");
+  const L = en.locales, keys = Object.keys(L.te.messages), pats = L.en.patterns.map((r) => r.source);
+  for (const l of ["hi", "mr", "kn"]) {
+    const missing = keys.filter((k) => !(k in L[l].messages));
+    assert.deepEqual(missing, [], `${l} is missing messages`);
+  }
+  for (const l of ["te", "hi", "mr", "kn"]) {
+    // "Report for <month>." is sent already translated by the server, so it has no pattern on purpose.
+    const missing = pats.filter((p) => !(p in L[l].patterns) && p !== "^Report for (.+)\\.$");
+    assert.deepEqual(missing, [], `${l} is missing sentence patterns`);
+    const unknown = Object.keys(L[l].patterns).filter((p) => !pats.includes(p));
+    assert.deepEqual(unknown, [], `${l} has patterns for sentences that no longer exist`);
+  }
+});
+
 test("i18n: names and unknown text are never altered; English is untouched", () => {
-  const te = load("te"), en = load("en");
+  const te = load("te"), en = load("en"), kn = load("kn");
   assert.equal(te("Swathi"), "Swathi");
+  assert.equal(kn("Ramesh, Gopi"), "Ramesh, Gopi");
   assert.equal(te("Some sentence we have no translation for, honestly"), "Some sentence we have no translation for, honestly");
   assert.equal(en("Today's tasks"), "Today's tasks");
   assert.equal(te("Ramesh, Gopi"), "Ramesh, Gopi");
 });
+
 test("i18n: specific sentences win over general ones", () => {
   const te = load("te");
   assert.equal(te("Open referral to ANM (urgent)"), "ANMకి రిఫరల్ తెరిచారు (అత్యవసరం)");
   assert.equal(te("Open registers"), "రిజిస్టర్లు తెరవండి");
+});
+
+test("i18n: the language choice is remembered", () => {
+  const t = load("en");
+  t.api.setLang("kn");
+  assert.equal(t.api.lang(), "kn");
+  const again = load("kn");
+  assert.equal(again.api.lang(), "kn");
 });

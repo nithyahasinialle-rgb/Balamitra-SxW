@@ -433,6 +433,7 @@ app.post("/api/admin/reset", auth.need("admin:reset"), (req, res) => {
 require("./src/maternal").mount(app, ctx);
 require("./src/records").mount(app, ctx);
 require("./src/visual").mount(app, ctx);
+require("./src/media").mount(app, ctx);
 require("./src/registers").mount(app, ctx);
 require("./src/commands").mount(app, ctx);
 

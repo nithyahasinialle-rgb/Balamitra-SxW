@@ -4,6 +4,8 @@
  */
 const node = require("node-shims");
 const { app } = require("../server.js");
+// Records saved by version 1.1.0 are written into the SQLite database straight away.
+if (node.needsMigration()) { const srv = require("../server.js"); require("../src/store.js").persist(srv.db); }
 const { sessions } = require("../src/auth.js");
 
 // Keep sign-ins across app restarts (Android may close the app in the background). Expired ones are dropped.

@@ -31,248 +31,7 @@ function svg(name, size = 15) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">${ICONS[name] || ""}</svg>`;
 }
 
-const STRINGS = {
-  en: {
-    appTitle: "Balamitra",
-    centerSub: "Bachupally-1 AWC • Code 3601050201",
-    workerChip: "AWW: Smt. Padmavathi • Medchal Sector",
-    navToday: "Today",
-    navObserve: "Observe",
-    navChildren: "Children",
-    navInsights: "Insights",
-    tourTitle: "Evaluator Tour Mode",
-    tourSub: "Guided 6-step walkthrough of all capabilities",
-    startTour: "Start Tour",
-    centerOpen: "AWC Open • Meal Served",
-    attendanceBtn: "Attendance Register",
-    voiceHeroTitle: "Speak Observation (Telugu / Hindi / English)",
-    voiceHeroSub: "Hands-free 15-second voice intake extracts child, weight, nutrition & milestones.",
-    openVoiceBtn: "Open Voice Intake",
-    priorityTitle: "Priority Follow-Ups",
-    searchPlaceholder: "Search by name, ID, parents, ward...",
-    addChildBtn: "Add Child",
-    enrolledPrefix: "Enrolled",
-    backToList: "Anganwadi Master Register",
-    speechTitle: "Speech Therapy Referral Screener",
-    whenToRefer: "When is Speech Therapy Required?",
-    adaptiveDietTitle: "Adaptive Food Pattern & Diet",
-    multiDayNutTitle: "Multi-Day Nutrition Intelligence",
-    connectDotsTitle: "Connect The Dots",
-    whatChangedTitle: "What Changed?",
-    activityTitle: "Suggested Next Action",
-    whyThis: "Why This?",
-    doActivity: "Do Activity",
-    changeActivity: "Change",
-    skipActivity: "Skip",
-    explainParent: "Explain to Parent",
-    timelineTitle: "Longitudinal Observation Timeline",
-    poshanBtn: "View & Export Poshan Tracker CSV",
-    voiceIntakeTitle: "Voice-First Indic Intake",
-    voiceIntakeSub: "Speak in Telugu, Hindi, or English. On-device NLP extracts child, weight, meal & milestones.",
-    tapMicPrompt: "Tap microphone to speak",
-    listeningPrompt: "Listening... Speak now",
-    extractBtn: "Extract Structured Child Record",
-    extractedTitle: "Extracted Structured Record",
-    saveRegBtn: "Save to Anganwadi Register",
-    childProfileLbl: "Child Profile:",
-    weightLbl: "Weight (kg):",
-    heightLbl: "Height (cm):",
-    mealLbl: "Nutrition / Meal:",
-    devObsLbl: "Developmental Observation:"
-  },
-  te: {
-    appTitle: "బాలమిత్ర",
-    centerSub: "బాచుపల్లి-1 కేంద్రం • కోడ్ 3601050201",
-    workerChip: "కార్యకర్త: శ్రీమతి పద్మావతి • మేడ్చల్ సెక్టార్",
-    navToday: "నేడు",
-    navObserve: "నమోదు",
-    navChildren: "పిల్లలు",
-    navInsights: "విశ్లేషణ",
-    tourTitle: "మూల్యాంకన టూర్ మోడ్",
-    tourSub: "అన్ని ఫీచర్ల తక్షణ మార్గదర్శి",
-    startTour: "ప్రారంభించు",
-    centerOpen: "కేంద్రం తెరిచి ఉంది • భోజనం సిద్ధం",
-    attendanceBtn: "హాజరు పట్టిక",
-    voiceHeroTitle: "మాటలతో నమోదు (తెలుగు / హిందీ / ఇంగ్లీష్)",
-    voiceHeroSub: "15 సెకన్ల వాయిస్ ద్వారా బిడ్డ పేరు, బరువు, భోజనం మరియు వికాసం నమోదవుతాయి.",
-    openVoiceBtn: "వాయిస్ నమోదు తెరువు",
-    priorityTitle: "ప్రాధాన్యత పరిశీలనలు",
-    searchPlaceholder: "పేరు, ఐడీ, తల్లిదండ్రులు, వార్డ్ ద్వారా వెతకండి...",
-    addChildBtn: "కొత్త నమోదు",
-    enrolledPrefix: "చేరిన తేదీ",
-    backToList: "అంగన్‌వాడీ పిల్లల రిజిస్టర్",
-    speechTitle: "స్పీచ్ థెరపీ & RBSK రిఫరల్ స్క్రీనర్",
-    whenToRefer: "ఎప్పుడు స్పీచ్ థెరపీ అవసరం?",
-    adaptiveDietTitle: "ప్రత్యేక ఆహార ప్రణాళిక & పోషణ",
-    multiDayNutTitle: "5-రోజుల పోషకాహార విశ్లేషణ",
-    connectDotsTitle: "విశ్లేషణ అనుసంధానం",
-    whatChangedTitle: "ఏమి మారింది?",
-    activityTitle: "సూచించిన తదుపరి చర్య",
-    whyThis: "ఎందుకు?",
-    doActivity: "ఆట ఆడించు",
-    changeActivity: "మార్చు",
-    skipActivity: "దాటవేయి",
-    explainParent: "తల్లిదండ్రులకు వివరించు",
-    timelineTitle: "దీర్ఘకాలిక పరిశీలనల టైమ్‌లైన్",
-    poshanBtn: "పోషణ్ ట్రాకర్ CSV ఎగుమతి",
-    voiceIntakeTitle: "వాయిస్ ద్వారా పిల్లల పరిశీలన నమోదు",
-    voiceIntakeSub: "తెలుగు, హిందీ లేదా ఇంగ్లీషులో మాట్లాడండి. పేరు, బరువు, భోజనం మరియు వికాసం స్వయంచాలకంగా నమోదవుతాయి.",
-    tapMicPrompt: "మాట్లాడటానికి మైక్ నొక్కండి",
-    listeningPrompt: "వింటోంది... ఇప్పుడు మాట్లాడండి",
-    extractBtn: "వివరాలను విశ్లేషించు",
-    extractedTitle: "గుర్తించబడిన రికార్డు వివరాలు",
-    saveRegBtn: "అంగన్‌వాడీ రిజిస్టర్‌లో సేవ్ చేయి",
-    childProfileLbl: "పిల్లవాడి ప్రొఫైల్:",
-    weightLbl: "బరువు (కిలోలు):",
-    heightLbl: "ఎత్తు (సెం.మీ):",
-    mealLbl: "పోషకాహారం / భోజనం:",
-    devObsLbl: "వికాస పరిశీలన:"
-  },
-  hi: {
-    appTitle: "बालमित्र",
-    centerSub: "बाचुपल्ली-1 केंद्र • कोड 3601050201",
-    workerChip: "कार्यकर्ता: श्रीमती पद्मावती • मेडचल सेक्टर",
-    navToday: "आज",
-    navObserve: "दर्ज करें",
-    navChildren: "बच्चे",
-    navInsights: "विश्लेषण",
-    tourTitle: "मूल्यांकनकर्ता टूर मोड",
-    tourSub: "सभी क्षमताओं का 6-चरणीय मार्गदर्शन",
-    startTour: "टूर शुरू करें",
-    centerOpen: "केंद्र खुला है • भोजन वितरित",
-    attendanceBtn: "उपस्थिति रजिस्टर",
-    voiceHeroTitle: "बोलकर अवलोकन दर्ज करें (हिंदी / तेलुगु / अंग्रेजी)",
-    voiceHeroSub: "15-सेकंड वॉयस इनपुट से नाम, वजन, भोजन और विकास स्वतः दर्ज होता है।",
-    openVoiceBtn: "वॉयस इनपुट खोलें",
-    priorityTitle: "प्राथमिकता अवलोकन",
-    searchPlaceholder: "नाम, आईडी, माता-पिता या वार्ड से खोजें...",
-    addChildBtn: "नया पंजीयन",
-    enrolledPrefix: "प्रवेश तिथि",
-    backToList: "आंगनवाड़ी बाल पंजीयन रजिस्टर",
-    speechTitle: "स्पीच थेरेपी एवं RBSK रेफरल गाइड",
-    whenToRefer: "कब स्पीच थेरेपी की आवश्यकता होती है?",
-    adaptiveDietTitle: "अनुकूली आहार योजना एवं विशेष पोषण",
-    multiDayNutTitle: "5-दिवसीय पोषण विश्लेषण",
-    connectDotsTitle: "दीर्घकालिक संबंध",
-    whatChangedTitle: "क्या बदलाव हुआ?",
-    activityTitle: "सुझाई गई गतिविधि",
-    whyThis: "क्यों?",
-    doActivity: "गतिविधि कराएं",
-    changeActivity: "बदलें",
-    skipActivity: "छोड़ें",
-    explainParent: "माता-पिता को समझाएं",
-    timelineTitle: "दीर्घकालिक अवलोकन समयरेखा",
-    poshanBtn: "पोषण ट्रैकर CSV निर्यात करें",
-    voiceIntakeTitle: "वॉयस-फर्स्ट अवलोकन दर्ज करें",
-    voiceIntakeSub: "हिंदी, तेलुगु या अंग्रेजी में बोलें। नाम, वजन, भोजन और विकास स्वतः निकल आते हैं।",
-    tapMicPrompt: "बोलने के लिए माइक दबाएं",
-    listeningPrompt: "सुन रहा है... अभी बोलें",
-    extractBtn: "विवरण निकालें",
-    extractedTitle: "निकाला गया संरचित रिकॉर्ड",
-    saveRegBtn: "आंगनवाड़ी रजिस्टर में सहेजें",
-    childProfileLbl: "बच्चे की प्रोफ़ाइल:",
-    weightLbl: "वजन (किग्रा):",
-    heightLbl: "ऊंचाई (सेमी):",
-    mealLbl: "पोषण / भोजन:",
-    devObsLbl: "विकास अवलोकन:"
-  },
-  kn: {
-    appTitle: "ಬಾಲಮಿತ್ರ",
-    centerSub: "ಬಾಚುಪಲ್ಲಿ-1 ಕೇಂದ್ರ • ಕೋಡ್ 3601050201",
-    workerChip: "ಕಾರ್ಯಕರ್ತೆ: ಶ್ರೀಮತಿ ಪದ್ಮಾವತಿ • ಮೇಡ್ಚಲ್",
-    navToday: "ಇಂದು",
-    navObserve: "ದಾಖಲಿಸಿ",
-    navChildren: "ಮಕ್ಕಳು",
-    navInsights: "ವಿಶ್ಲೇಷಣೆ",
-    tourTitle: "ಮೌಲ್ಯಮಾಪನ ಪ್ರವಾಸ ಮೋಡ್",
-    tourSub: "ಎಲ್ಲಾ ವೈಶಿಷ್ಟ್ಯಗಳ 6-ಹಂತದ ಮಾರ್ಗದರ್ಶಿ",
-    startTour: "ಪ್ರಾರಂಭಿಸಿ",
-    centerOpen: "ಕೇಂದ್ರ ತೆರೆದಿದೆ • ಆಹಾರ ವಿತರಿಸಲಾಗಿದೆ",
-    attendanceBtn: "ಹಾಜರಾತಿ ಪುಸ್ತಕ",
-    voiceHeroTitle: "ಧ್ವನಿಯ ಮೂಲಕ ದಾಖಲಿಸಿ (ಕನ್ನಡ / ತೆಲುಗು / ಹಿಂದಿ / ಇಂಗ್ಲಿಷ್)",
-    voiceHeroSub: "15-ಸೆಕೆಂಡ್ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಮೂಲಕ ಹೆಸರು, ತೂಕ, ಆಹಾರ ಮತ್ತು ವಿಕಾಸ ದಾಖಲಾಗುತ್ತದೆ.",
-    openVoiceBtn: "ಧ್ವನಿ ದಾಖಲೆ ತೆರೆಯಿರಿ",
-    priorityTitle: "ಪ್ರಮುಖ ಪರಿಶೀಲನೆಗಳು",
-    searchPlaceholder: "ಹೆಸರು, ಐಡಿ, ಪೋಷಕರು, ವಾರ್ಡ್ ಮೂಲಕ ಹುಡುಕಿ...",
-    addChildBtn: "ಹೊಸ ಮಗು ಸೇರಿಸಿ",
-    enrolledPrefix: "ದಾಖಲಾದ ದಿನಾಂಕ",
-    backToList: "ಅಂಗನವಾಡಿ ಮಕ್ಕಳ ನೋಂದಣಿ",
-    speechTitle: "ಸ್ಪೀಚ್ ಥೆರಪಿ ಮತ್ತು RBSK ರೆಫರಲ್ ಸ್ಕ್ರೀನರ್",
-    whenToRefer: "ಸ್ಪೀಚ್ ಥೆರಪಿ ಯಾವಾಗ ಅಗತ್ಯ?",
-    adaptiveDietTitle: "ವಿಶೇಷ ಆಹಾರ ಯೋಜನೆ ಮತ್ತು ಪೋಷಣೆ",
-    multiDayNutTitle: "5-ದಿನದ ಪೋಷಣಾ ವಿಶ್ಲೇಷಣೆ",
-    connectDotsTitle: "ದೀರ್ಘಕಾಲಿಕ ಸಂಪರ್ಕ (Connect The Dots)",
-    whatChangedTitle: "ಏನು ಬದಲಾಗಿದೆ?",
-    activityTitle: "ಸೂಚಿಸಿದ ಮುಂದಿನ ಚಟುವಟಿಕೆ",
-    whyThis: "ಏಕೆ?",
-    doActivity: "ಚಟುವಟಿಕೆ ನಡೆಸಿ",
-    changeActivity: "ಬದಲಿಸಿ",
-    skipActivity: "ಬಿಡಿ",
-    explainParent: "ಪೋಷಕರಿಗೆ ವಿವರಿಸಿ",
-    timelineTitle: "ದೀರ್ಘಕಾಲಿಕ ಅವಲೋಕನ ಟೈಮ್‌ಲೈನ್",
-    poshanBtn: "ಪೋಷಣ್ ಟ್ರ್ಯಾಕರ್ CSV ರಫ್ತು ಮಾಡಿ",
-    voiceIntakeTitle: "ಧ್ವನಿ-ಮೊದಲ ಇಂಡಿಕ್ ದಾಖಲೆ",
-    voiceIntakeSub: "ಕನ್ನಡ, ತೆಲುಗು, ಹಿಂದಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತನಾಡಿ.",
-    tapMicPrompt: "ಮಾತನಾಡಲು ಮೈಕ್ ಒತ್ತಿರಿ",
-    listeningPrompt: "ಕೇಳುತ್ತಿದೆ... ಈಗ ಮಾತನಾಡಿ",
-    extractBtn: "ವಿವರಗಳನ್ನು ಪಡೆಯಿರಿ",
-    extractedTitle: "ಪಡೆದ ರಚನಾತ್ಮಕ ದಾಖಲೆ",
-    saveRegBtn: "ಅಂಗನವಾಡಿ ನೋಂದಣಿಯಲ್ಲಿ ಉಳಿಸಿ",
-    childProfileLbl: "ಮಗುವಿನ ವಿವರ:",
-    weightLbl: "ತೂಕ (ಕೆಜಿ):",
-    heightLbl: "ಎತ್ತರ (ಸೆಂ.ಮೀ):",
-    mealLbl: "ಪೋಷಣೆ / ಆಹಾರ:",
-    devObsLbl: "ವಿಕಾಸ ಅವಲೋಕನ:"
-  },
-  mr: {
-    appTitle: "बालमित्र",
-    centerSub: "बाचुपल्ली-1 केंद्र • कोड 3601050201",
-    workerChip: "सेविका: श्रीमती पद्मावती • मेडचल",
-    navToday: "आज",
-    navObserve: "नोंदवा",
-    navChildren: "मुले",
-    navInsights: "विश्लेषण",
-    tourTitle: "मूल्यमापन टूर मोड",
-    tourSub: "सर्व वैशिष्ट्यांचे 6-टप्प्यांचे मार्गदर्शन",
-    startTour: "सुरू करा",
-    centerOpen: "केंद्र सुरू आहे • आहार वितरित",
-    attendanceBtn: "हजेरी नोंदवही",
-    voiceHeroTitle: "बोलून नोंदवा (मराठी / हिंदी / तेलुगु / इंग्रजी)",
-    voiceHeroSub: "15-सेकंदांच्या आवाजातून नाव, वजन, आहार आणि विकास आपोआप नोंदवला जातो.",
-    openVoiceBtn: "व्हॉइस इनपुट उघडा",
-    priorityTitle: "प्राधान्य तपासणी",
-    searchPlaceholder: "नाव, आयडी, पालक, वॉर्ड नुसार शोधा...",
-    addChildBtn: "नवीन नोंदणी",
-    enrolledPrefix: "प्रवेश दिनांक",
-    backToList: "अंगणवाडी बाल नोंदणी",
-    speechTitle: "स्पीच थेरपी व RBSK संदर्भ मार्गदर्शक",
-    whenToRefer: "स्पीच थेरपी केव्हा आवश्यक असते?",
-    adaptiveDietTitle: "विशेष आहार योजना आणि पोषण",
-    multiDayNutTitle: "5-दिवसीय पोषण विश्लेषण",
-    connectDotsTitle: "दीर्घकालीन संबंध (Connect The Dots)",
-    whatChangedTitle: "काय बदल झाला?",
-    activityTitle: "सुचवलेला पुढील उपक्रम",
-    whyThis: "का?",
-    doActivity: "उपक्रम घ्या",
-    changeActivity: "बदला",
-    skipActivity: "वगळा",
-    explainParent: "पालकांना समजावून सांगा",
-    timelineTitle: "दीर्घकालीन निरीक्षण टाइमलाइन",
-    poshanBtn: "पोषण ट्रॅकर CSV निर्यात करा",
-    voiceIntakeTitle: "व्हॉइस-फर्स्ट नोंदणी",
-    voiceIntakeSub: "मराठी, हिंदी, तेलुगु किंवा इंग्रजीमध्ये बोला.",
-    tapMicPrompt: "बोलण्यासाठी माइक दाबा",
-    listeningPrompt: "ऐकत आहे... आता बोला",
-    extractBtn: "तपशील काढा",
-    extractedTitle: "काढलेली संरचित नोंद",
-    saveRegBtn: "अंगणवाडी नोंदवहीत जतन करा",
-    childProfileLbl: "मुलाची प्रोफाइल:",
-    weightLbl: "वजन (किलो):",
-    heightLbl: "उंची (सेमी):",
-    mealLbl: "पोषण / आहार:",
-    devObsLbl: "विकास निरीक्षण:"
-  }
-};
+// Interface text lives in public/locales/<lang>.js; screens are built in English and public/i18n.js translates them.
 
 const appState = {
   lang: "en",
@@ -302,7 +61,16 @@ let activeAudioStream = null;
 let clockInterval = null;
 
 function t(key) {
-  return (STRINGS[appState.lang] || STRINGS.en)[key] || STRINGS.en[key];
+  return (window.BM_LOCALES && BM_LOCALES.en.keys[key]) || key; // English source; i18n.js shows it in the chosen language
+}
+
+/** True when a field on screen or in an open dialog holds something the user typed or changed. */
+function formHasInput() {
+  return [...document.querySelectorAll("#main-content input, #main-content textarea, #main-content select, #modal-root:not(.hidden) input, #modal-root:not(.hidden) textarea, #modal-root:not(.hidden) select")].some((f) => {
+    if (f.type === "checkbox" || f.type === "radio") return f.checked !== f.defaultChecked;
+    if (f.tagName === "SELECT") return [...f.options].some((o) => o.selected !== o.defaultSelected);
+    return f.value !== f.defaultValue;
+  });
 }
 
 function formatDate(epochMs) {
@@ -391,27 +159,6 @@ function renderTodayTab() {
   );
 
   return `
-    <div class="card card-dark row-between" style="cursor:pointer" id="today-tour-card">
-      <div class="row-center">
-        <div style="width:36px;height:36px;border-radius:10px;background:var(--gold);color:var(--black);display:flex;align-items:center;justify-content:center;">
-          ${svg("sparkles", 18)}
-        </div>
-        <div>
-          <div style="font-weight:800;font-size:13.5px;">${t("tourTitle")}</div>
-          <div style="font-size:11px;color:#9CA3AF;">${t("tourSub")}</div>
-        </div>
-      </div>
-      <button class="btn btn-primary btn-sm">${t("startTour")}</button>
-    </div>
-
-    <div class="card card-gold row-between" style="padding:10px 14px;">
-      <div class="row-center" style="font-size:11.5px;font-weight:700;color:var(--amber);">
-        ${svg("calendar", 14)}
-        <span id="live-clock-text">${liveClockText()}</span>
-      </div>
-      <span class="badge badge-green">Live</span>
-    </div>
-
     <div class="card card-green">
       <div class="row-between">
         <span style="font-weight:700;font-size:13px;color:var(--green);">${t("centerOpen")}</span>
@@ -420,18 +167,9 @@ function renderTodayTab() {
       <div style="margin-top:9px;height:7px;background:#C8E6C9;border-radius:6px;overflow:hidden;">
         <div style="width:${pct}%;height:100%;background:var(--green);transition:width 0.3s ease;"></div>
       </div>
-      <div class="row-between" style="margin-top:10px;">
-        <span style="font-size:11px;font-weight:600;color:var(--green);">SNP Register: HCM & THR Active</span>
+      <div style="margin-top:10px;">
         <button class="btn btn-green btn-sm" id="btn-open-attendance">${svg("clipboard", 13)} ${t("attendanceBtn")}</button>
       </div>
-    </div>
-
-    <div class="card" style="border:1.5px solid var(--gold);">
-      <div class="row-center" style="font-weight:800;font-size:14px;">
-        ${svg("mic", 16)} <span>${t("voiceHeroTitle")}</span>
-      </div>
-      <p style="font-size:12px;color:var(--muted);margin:5px 0 11px;">${t("voiceHeroSub")}</p>
-      <button class="btn btn-primary" id="btn-go-voice" style="width:100%;">${svg("mic", 15)} ${t("openVoiceBtn")}</button>
     </div>
 
     <div class="section-label">${t("priorityTitle")} (${priorityChildren.length})</div>
@@ -458,9 +196,7 @@ function bindTodayEvents() {
     const el = document.getElementById("live-clock-text");
     if (el) el.textContent = liveClockText();
   }, 15000);
-  document.getElementById("today-tour-card").onclick = () => { appState.tourStep = 1; openTourModal(); };
   document.getElementById("btn-open-attendance").onclick = () => openAttendanceModal();
-  document.getElementById("btn-go-voice").onclick = () => { appState.tab = "observe"; render(); };
   document.querySelectorAll(".priority-child-card").forEach((el) => {
     el.onclick = () => {
       appState.selectedChildId = el.dataset.childId;
@@ -476,7 +212,6 @@ function renderObserveTab() {
   return `
     <div class="card" style="text-align:center;">
       <div style="font-weight:800;font-size:15px;">${t("voiceIntakeTitle")}</div>
-      <p style="font-size:11.5px;color:var(--muted);margin-top:4px;">${t("voiceIntakeSub")}</p>
 
       <div style="margin-top:10px;display:flex;justify-content:center;">
         <select id="voice-lang-select" class="select" style="width:auto;padding:6px 12px;font-size:12px;">
@@ -489,7 +224,7 @@ function renderObserveTab() {
       </div>
 
       <div style="margin-top:12px;text-align:left;">
-        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;">Select Child (or auto-detect from voice):</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;">Child</div>
         <div class="chip-row">
           <button class="chip obs-child-chip ${appState.observeChildId === "" ? "active" : ""}" data-cid="">Auto-Detect</button>
           ${appState.children.map((c) => `<button class="chip obs-child-chip ${appState.observeChildId === c.id ? "active" : ""}" data-cid="${c.id}">${BM.esc(c.name)} (${c.ageYears}y)</button>`).join("")}
@@ -504,7 +239,7 @@ function renderObserveTab() {
       </div>
 
       <div style="margin-top:14px;text-align:left;">
-        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;">1-Tap Voice Samples:</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;">Samples</div>
         <div class="chip-row">
           <button class="chip sample-voice-btn" data-vlang="en-IN" data-text="Raju weight is 9.8 kg, height 76 cm. He ate rice, dal and boiled egg today and identified yellow cup.">English Sample</button>
           <button class="chip sample-voice-btn" data-vlang="te-IN" data-text="శివ బరువు 15.8 కిలోలు. అన్నం, పప్పు తిన్నాడు. మాటలు పలకడానికి చిత్రపటాల సహాయం అవసరమైంది.">తెలుగు Sample</button>
@@ -743,16 +478,8 @@ function renderChildrenTab() {
     <div class="row-between">
       <div>
         <div style="font-weight:800;font-size:16px;">${t("backToList")}</div>
-        <div style="font-size:11px;color:var(--muted);">ICDS Register 1 & 4 • Family Survey & Enrollment</div>
       </div>
       <button class="btn btn-primary btn-sm" id="btn-open-add-child">${svg("plus", 14)} ${t("addChildBtn")}</button>
-    </div>
-
-    <div class="card card-green" style="padding:10px 12px;">
-      <div class="row-center" style="font-size:12px;font-weight:700;color:var(--green);">
-        ${svg("building", 15)} <span>Bachupally-1 AWC (Code: 3601050201)</span>
-      </div>
-      <div style="font-size:11px;color:var(--text);margin-top:2px;">Medchal Sector • Quthbullapur Project • ${appState.children.length} Enrolled</div>
     </div>
 
     <div class="row-center">
@@ -763,14 +490,7 @@ function renderChildrenTab() {
       ${appState.searchQuery ? `<button class="btn btn-outline btn-sm" id="btn-clear-search">${svg("x", 14)}</button>` : ""}
     </div>
 
-    <div class="chip-row">
-      <button class="chip ${appState.registerFilter === "ALL" ? "active" : ""}" data-filter="ALL">All (${appState.children.length})</button>
-      <button class="chip ${appState.registerFilter === "THR" ? "active" : ""}" data-filter="THR">${svg("package", 12)} 6m-3y THR (${thrCount})</button>
-      <button class="chip ${appState.registerFilter === "HCM" ? "active" : ""}" data-filter="HCM">${svg("utensils", 12)} 3-6y HCM (${hcmCount})</button>
-      <button class="chip ${appState.registerFilter === "SPECIAL" ? "active" : ""}" data-filter="SPECIAL">${svg("sparkles", 12)} Special Care (${specialCount})</button>
-    </div>
-
-    <div class="section-label">Active Records: ${filtered.length} children</div>
+    <div class="section-label">${filtered.length} children</div>
 
     ${filtered.length === 0 ? `
       <div class="card" style="text-align:center;padding:28px;">
@@ -785,15 +505,10 @@ function renderChildrenTab() {
           <div class="row-center" style="flex-wrap:wrap;gap:5px;">
             <strong style="font-size:14.5px;">${BM.esc(c.name)}</strong>
             <span class="badge badge-gray">${c.ageLabel || c.ageYears + "y"} • ${c.gender}</span>
-            ${c.ageCategory === "CHILD_0_6M" ? `<span class="badge badge-gray">Breastfeeding age</span>` : c.ageYears < 3 ? `<span class="badge badge-blue">THR</span>` : `<span class="badge badge-green">HCM</span>`}
             ${c.whoMetrics?.category !== "Normal" ? `<span class="badge badge-red">${c.whoMetrics.category}</span>` : ""}
           </div>
           ${c.specialNeedsTitle ? `<div style="margin-top:4px;"><span class="badge badge-gold">${c.specialNeedsTitle}</span></div>` : ""}
-          <div style="font-size:11px;color:var(--blue);font-weight:600;margin-top:4px;">
-            ${t("enrolledPrefix")}: ${formatDate(c.createdAtEpochMs)} • Reg #${idx + 1}
-          </div>
-          <div style="font-size:11px;color:var(--muted);">${BM.esc(c.fatherName)} / ${BM.esc(c.motherName)}</div>
-          <div style="font-size:10px;color:var(--subtle);margin-top:1px;">${c.enrollmentId} • ${BM.esc(c.villageWard)} • Aadhaar •••• ${c.aadhaarLast4}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">${BM.esc(c.motherName)} · ${BM.esc(c.villageWard)}</div>
         </div>
         ${svg("chevronRight", 16)}
       </div>
@@ -1125,9 +840,7 @@ function renderInsightsTab() {
 
     <div class="card">
       <strong class="row-center" style="font-size:13.5px;">${svg("file", 15)} Poshan Tracker Government Export (MoWCD)</strong>
-      <p style="font-size:12px;color:var(--muted);margin:5px 0 11px;">
-        Generates calibrated CSV registers matching Ministry of Women & Child Development columns.
-      </p>
+      <div style="height:10px"></div>
       <button class="btn btn-primary" id="btn-open-poshan" style="width:100%;">${svg("download", 14)} ${t("poshanBtn")}</button>
     </div>
   `;
@@ -1141,11 +854,13 @@ function openModal(html) {
   const root = document.getElementById("modal-root");
   root.innerHTML = `<div class="modal-card">${html}</div>`;
   root.classList.remove("hidden");
+  document.body.classList.add("sheet-open");
   root.onclick = (e) => { if (e.target === root) closeModal(); };
 }
 
 window.closeModal = function () {
   document.getElementById("modal-root").classList.add("hidden");
+  document.body.classList.remove("sheet-open");
 };
 
 
@@ -1520,10 +1235,17 @@ function openTourModal() {
 // Global header & nav bindings
 document.querySelectorAll(".lang-btn").forEach((btn) => {
   btn.onclick = () => {
-    appState.lang = btn.dataset.lang;
-    const vMap = { te: "te-IN", hi: "hi-IN", kn: "kn-IN", mr: "mr-IN", en: "en-IN" }; appState.voiceLang = vMap[btn.dataset.lang] || "en-IN";
-    fetchState();
+    window.BMI18N.setLang(btn.dataset.lang);
   };
+});
+// Whatever changed the language (these buttons, or anything else calling BMI18N.setLang), the whole interface changes
+// in place. Nothing is re-rendered while a form holds unsaved input, so the current screen, an open dialog and anything
+// typed stay as they are; otherwise the screen is rebuilt so text from the server (summaries, insights) comes in the
+// new language too.
+document.addEventListener("balamitra:lang", (e) => {
+  const vMap = { te: "te-IN", hi: "hi-IN", kn: "kn-IN", mr: "mr-IN", en: "en-IN" }; appState.voiceLang = vMap[e.detail.lang] || "en-IN";
+  updateHeaderAndNav();
+  if (!formHasInput() && appState.children && appState.children.length) fetchState();
 });
 
 document.querySelectorAll(".nav-btn").forEach((btn) => {

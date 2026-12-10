@@ -14,14 +14,15 @@ const ROLES = {
     perms: ["children:read:all", "children:write", "growth:write", "growth:read", "maternal:read", "maternal:write",
       "distribution:write", "homevisit:write", "health:write", "visual:write", "visual:read", "referral:write", "referral:read",
       "registers:all", "report:all", "voice:command", "attendance:write", "preschool:write", "activity:write", "learning:write",
-      "audit:read", "csv:export", "admin:reset", "tasks:all"]
+      "audit:read", "csv:export", "admin:reset", "tasks:all", "media:read", "media:write"]
   },
   PREPRIMARY_TEACHER: {
     label: "Pre-Primary Teacher",
     // The teacher sees only the 3 to 6 year group and only what classroom work needs.
-    // No maternal records, no 0 to 3 year children, no growth or nutrition history, no Aadhaar, no images.
+    // No maternal records, no 0 to 3 year children, no growth or nutrition history, no Aadhaar, no health photos.
+    // Classroom activity photos only for the pre-school group, and only with parent consent (src/media.js).
     perms: ["children:read:preschool", "preschool:write", "activity:write", "learning:write", "concern:create",
-      "registers:preschool", "report:preschool", "voice:command", "attendance:write", "tasks:preschool"]
+      "registers:preschool", "report:preschool", "voice:command", "attendance:write", "tasks:preschool", "media:read", "media:write"]
   }
 };
 

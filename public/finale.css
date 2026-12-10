@@ -104,3 +104,102 @@ html[lang="te"] .fin-chip,html[lang="hi"] .fin-chip{padding-top:5px;padding-bott
   .fin-table th, .fin-table td { border: 1px solid #999 !important; }
 }
 .bottom-nav.seven .nav-label{font-size:9px;letter-spacing:-.1px}.bottom-nav.seven .nav-svg{width:18px;height:18px}
+
+/* ---- voice: floating "Speak" button and the voice sheet (Balamitra palette) ---- */
+.cmd-fab{width:64px;height:64px;padding:0;border-radius:50%;border:none;background:var(--black);color:#fff;transition:transform .15s ease,background-color .2s ease,color .2s ease,box-shadow .2s ease}
+.cmd-fab:active{transform:scale(.94)}
+.cmd-fab.listening{background:var(--gold);color:var(--black);box-shadow:0 0 0 6px rgba(240,179,28,.28),0 4px 14px rgba(0,0,0,.3)}
+.cmd-fab.listening .fab-icon rect{animation:bm-wave 1s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.cmd-fab.listening .fab-icon rect:nth-child(2){animation-delay:.12s}.cmd-fab.listening .fab-icon rect:nth-child(3){animation-delay:.24s}
+.cmd-fab.listening .fab-icon rect:nth-child(4){animation-delay:.36s}.cmd-fab.listening .fab-icon rect:nth-child(5){animation-delay:.48s}
+@keyframes bm-wave{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.55)}}
+@media (prefers-reduced-motion:reduce){.cmd-fab.listening .fab-icon rect{animation:none}}
+.voice-steps{display:flex;gap:4px;list-style:none;margin:8px 0;padding:0;counter-reset:vs}
+.voice-steps li{flex:1;font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding:6px 2px;border-radius:8px;background:#f4f2ee;counter-increment:vs;line-height:1.25}
+.voice-steps li::before{content:counter(vs) ". "}
+.voice-steps li.done{background:var(--gold-container);color:var(--black)}
+.voice-steps li.active{background:var(--gold);color:var(--black)}
+.voice-status{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.voice-howto{background:var(--gold-soft);border:2px solid var(--gold);border-radius:12px;padding:10px;font-size:14px;line-height:1.4}
+.voice-howto span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.voice-lang{font-size:12px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+.voice-lang summary{cursor:pointer;font-weight:700;min-height:28px;display:flex;align-items:center}
+.voice-lang p{margin:6px 0}
+.voice-state{font-size:13px;font-weight:700;color:var(--black);background:#f4f2ee;border-radius:10px;padding:8px 10px;min-height:20px}
+.voice-current{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;background:#fff;border:1px dashed var(--gold-dark);border-radius:10px;padding:8px 10px}
+#modal-root .btn,.cmd-sug button{min-height:48px}
+
+/* ---------- iOS-style layer (same Balamitra palette: gold, black, cream, white; shape, type, spacing and materials only) ---------- */
+:root{--radius:14px;--ios-fill:rgba(118,104,80,.09);--ios-sep:rgba(60,60,67,.13);--ios-label2:rgba(30,39,46,.62);--ios-r:14px}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Kannada","Nirmala UI",sans-serif;font-size:15px;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent;accent-color:var(--gold-dark)}
+input[type=checkbox],input[type=radio]{accent-color:var(--gold-dark)}
+/* Navigation bar: flat gold bar with a hairline, like a tinted iOS nav bar */
+.header-bar{border-radius:0;box-shadow:none;border-bottom:.5px solid rgba(18,18,18,.18);padding:12px 16px 10px;background:rgba(240,179,28,.96);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.brand-title{font-weight:700;font-size:17px;letter-spacing:-.025em}
+.brand-sub{font-weight:500}
+.tool-pill{border:none;border-radius:999px;padding:6px 10px;min-height:30px;font-weight:600;background:rgba(255,255,255,.6)}
+.tool-pill-dark{background:var(--black)}
+/* Segmented controls (language switch): grey track, white raised segment */
+.lang-pills{background:rgba(18,18,18,.1);border-radius:9px;padding:2px}
+.lang-btn{border-radius:7px;font-weight:600;padding:4px 9px;min-height:26px;color:rgba(18,18,18,.8)}
+.lang-btn.active{background:#fff;color:var(--black);box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.08)}
+.header-row-2{flex-wrap:wrap;row-gap:8px}
+.header-row-2 .lang-pills{flex:1 1 100%;display:flex;overflow:visible}
+.header-row-2 .lang-btn{flex:1 1 0;min-height:30px;font-size:12px}
+/* Content */
+.main-content{gap:16px;padding:16px 16px 100px}
+.section-label{font-size:13px;font-weight:400;letter-spacing:0;text-transform:uppercase;color:var(--ios-label2);margin:10px 16px -8px}
+.fin-h h2{font-size:22px;font-weight:700;letter-spacing:-.03em}
+/* Inset grouped cards: white, no border, soft radius, no heavy shadow */
+.card{border:none;border-radius:var(--ios-r);padding:16px;box-shadow:0 .5px 0 rgba(0,0,0,.04)}
+.card strong{font-weight:600}
+.card-dark{border-radius:var(--ios-r);box-shadow:none}
+/* Rows inside lists: hairline separators instead of boxed outlines */
+.fin-item{border:none;border-radius:12px;padding:12px 16px;min-height:56px;box-shadow:0 .5px 0 rgba(0,0,0,.05)}
+.fin-item:hover{border-color:transparent;background:#fff}
+.fin-item:active,.task:active{background:#F4F1EA}
+.fin-item strong{font-size:16px;font-weight:600;letter-spacing:-.02em}.fin-item small{font-size:13px;color:var(--ios-label2);margin-top:2px}
+.task{border:none;border-left:4px solid var(--gold);border-radius:12px;min-height:56px;padding:11px 14px;box-shadow:0 .5px 0 rgba(0,0,0,.05)}
+.task strong{font-size:15px;font-weight:600}.task small{font-size:13px;color:var(--ios-label2)}
+.checks{border:none;background:#fff;border-radius:12px}
+.checks label,.check-row{border-bottom:.5px solid var(--ios-sep)}
+.checks label:last-child{border-bottom:none}
+/* Buttons: filled rounded rectangles; small ones are capsules */
+.btn{border-radius:12px;min-height:50px;padding:12px 20px;font-size:16px;font-weight:600;letter-spacing:-.02em;transition:opacity .12s ease,transform .12s ease}
+.btn:active{transform:none;opacity:.6}
+.btn-sm{border-radius:999px;min-height:34px;padding:6px 14px;font-size:14px;font-weight:600}
+.btn-outline{background:var(--ios-fill);border:none;color:var(--black)}
+.btn:focus-visible{outline:3px solid #1565C0;outline-offset:2px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+/* Text fields: grey filled, no outline, gold focus ring */
+.input,.textarea,.select,.fin-form input:not([type=checkbox]):not([type=radio]),.fin-form select,.fin-form textarea{min-height:48px;padding:12px 14px;border-radius:12px;font-size:16px;border:none;background:var(--ios-fill);color:var(--text)}
+.textarea,.fin-form textarea{min-height:96px;line-height:1.45}
+.input::placeholder,.textarea::placeholder,.fin-form input::placeholder,.fin-form textarea::placeholder{color:rgba(60,60,67,.42)}
+.input:focus,.textarea:focus,.select:focus,.fin-form input:focus,.fin-form select:focus,.fin-form textarea:focus{background:#fff;box-shadow:0 0 0 2px var(--gold-dark);outline:none}
+.fin-form{gap:12px}.fin-form label{font-size:13px;font-weight:500;color:var(--ios-label2);margin:0 4px -6px}
+/* Filter chips behave like iOS capsule filters */
+.fin-chip{border:none;background:var(--ios-fill);min-height:36px;padding:8px 14px;font-size:14px;font-weight:500;color:var(--text)}
+.fin-chip.active{background:var(--black);color:#fff;border:none}
+.badge,.tag{border-radius:999px;padding:3px 9px;font-weight:600}
+.stat-box{background:#fff;border:none;border-radius:12px;padding:12px 8px}
+.stat-val{letter-spacing:-.03em;font-weight:700}
+.stat-lbl{color:var(--ios-label2)}
+/* Tab bar: translucent white material, hairline top, tint on the active tab, no pill */
+.bottom-nav{background:rgba(255,255,255,.88);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--ios-sep);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+.bottom-nav .nav-btn{min-height:50px;padding:4px 6px;font-size:10px;font-weight:500;letter-spacing:0;border-radius:0;color:#8E8E93;gap:2px}
+.nav-btn.active{background:transparent;color:var(--black);font-weight:600}
+.nav-btn.active svg{color:var(--gold-dark);stroke:var(--gold-dark)}
+/* Sheets: dialogs rise from the bottom with a grabber, like an iOS sheet */
+.modal-backdrop{background:rgba(0,0,0,.4);backdrop-filter:none;align-items:flex-end;padding:0}
+.modal-card{border-radius:14px 14px 0 0;max-width:480px;max-height:92vh;padding:22px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.18);animation:bm-sheet .32s cubic-bezier(.32,.72,0,1);position:relative}
+.modal-card::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(60,60,67,.3)}
+@keyframes bm-sheet{from{transform:translateY(100%)}to{transform:none}}
+@media (min-width:700px){.modal-backdrop{align-items:center;padding:16px}.modal-card{border-radius:14px}.modal-card::before{display:none}}
+.toast{border-radius:999px;padding:11px 18px;font-weight:500;background:rgba(18,18,18,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+/* While a sheet is open the mic moves into the dimmed area above it, so it never covers the form */
+body.sheet-open .cmd-fab{bottom:auto;top:max(10px,env(safe-area-inset-top));width:48px;height:48px}
+@media (min-width:700px){body.sheet-open .cmd-fab{top:auto;bottom:86px;width:64px;height:64px}}
+@media (prefers-reduced-motion:reduce){.modal-card{animation:none}}
+/* Indic scripts need a little more line height so matras are not clipped */
+html.lang-te body,html.lang-kn body,html.lang-hi body,html.lang-mr body{line-height:1.6}
+html.lang-te .btn,html.lang-kn .btn,html.lang-hi .btn,html.lang-mr .btn{line-height:1.35}
