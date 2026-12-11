@@ -1,0 +1,4 @@
+# HyperFrames cache and superseded renders (kept on disk, not in git)
+.hyperframes/
+renders/*
+!renders/Balamitra_Film_60s_v6.mp4

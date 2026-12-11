@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0d1115; overflow: hidden; font-family: "Inter", sans-serif; }
+    .box { position: absolute; left: 0; top: 117px; width: 1920px; height: 846px; overflow: hidden; }
+    .inner { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    .scrim { position: absolute; left: 0; right: 0; bottom: 117px; height: 400px; background: linear-gradient(to top, rgba(13,17,21,0.78), rgba(13,17,21,0)); }
+    .line { position: absolute; left: 192px; bottom: 190px; width: 1500px; color: #fbf9f4; font-weight: 700; font-size: 64px; line-height: 1.14; letter-spacing: -0.012em; text-shadow: 0 2px 22px rgba(0,0,0,0.45); }
+    .line i { font-style: normal; color: #f0b31c; }
+    #s6-wash { position: absolute; inset: 0; background: #fbf9f4; }
+  </style>
+  <div id="root" data-composition-id="s6" data-width="1920" data-height="1080">
+    <div class="box"><div id="s6-b1" class="inner"><video id="s6-worker" class="clip fill" src="assets/clips/c5_warm.mp4" muted playsinline data-start="0" data-duration="2.4" data-media-start="5.3" data-track-index="1"></video></div></div>
+    <div class="box"><div id="s6-b3" class="inner"><video id="s6-wave" class="clip fill" src="assets/clips/c1_warm.mp4" muted playsinline data-start="2.4" data-duration="1.7" data-media-start="2.2" data-track-index="2"></video></div></div>
+    <div class="box"><div id="s6-b4" class="inner"><img id="s6-comm" class="clip fill" src="assets/clips/p1_warm.jpg" data-start="4.1" data-duration="2.4" data-track-index="3" /></div></div>
+    <div class="scrim"></div>
+    <div id="s6-l14" class="clip line" data-start="0.3" data-duration="2.1" data-track-index="4"><span id="s6-l14i" style="display:block">Less paperwork.<br />More time <i>with children.</i></span></div>
+    <div id="s6-l16" class="clip line" data-start="2.45" data-duration="1.65" data-track-index="5"><span id="s6-l16i" style="display:block">More empowered workers.</span></div>
+    <div id="s6-l17" class="clip line" data-start="4.15" data-duration="2.35" data-track-index="6"><span id="s6-l17i" style="display:block">Stronger foundations for<br /><i>India's next generation.</i></span></div>
+    <div id="s6-wash"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s6-wash", { opacity: 1 }, { opacity: 0, duration: 0.5, ease: "power2.out" }, 0);
+    tl.fromTo("#s6-b1", { scale: 1.08 }, { scale: 1.0, duration: 2.4, ease: "none" }, 0);
+    tl.fromTo("#s6-b3", { scale: 1.0 }, { scale: 1.06, duration: 1.7, ease: "none" }, 2.4);
+    tl.fromTo("#s6-b4", { scale: 1.0, transformOrigin: "40% 50%" }, { scale: 1.07, duration: 2.4, ease: "none" }, 4.1);
+    [["#s6-l14i", 0.3, 2.4], ["#s6-l16i", 2.45, 4.1], ["#s6-l17i", 4.15, 6.5]].forEach(([el, a, b]) => {
+      tl.fromTo(el, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.5, ease: "power2.out" }, a);
+      tl.fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power1.in" }, b - 0.22);
+    });
+    window.__timelines["s6"] = tl;
+  </script>
+</template>

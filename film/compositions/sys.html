@@ -1,0 +1,312 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; }
+    #sys-canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    #sys-scrim { position: absolute; inset: 0; background: #0d1115; opacity: 0; }
+    #sys-wash { position: absolute; inset: 0; background: #fbf9f4; }
+    .top { position: absolute; left: 192px; top: 110px; width: 1600px; color: #fbf9f4; font-weight: 700; font-size: 54px; line-height: 1.14; letter-spacing: -0.012em; }
+    .top i { font-style: normal; color: #f0b31c; }
+    .col { position: absolute; left: 150px; top: 330px; width: 640px; color: #fbf9f4; font-weight: 700; font-size: 52px; line-height: 1.16; letter-spacing: -0.012em; }
+    .col i { font-style: normal; color: #f0b31c; }
+    #sys-mark { position: absolute; left: 660px; top: 250px; width: 600px; height: 339px; }
+    #sys-became { position: absolute; left: 0; right: 0; top: 660px; text-align: center; color: #fbf9f4; font-weight: 700; font-size: 64px; letter-spacing: -0.012em; }
+    #sys-became i { font-style: normal; color: #f0b31c; font-weight: 900; }
+    #sys-claim { position: absolute; left: 150px; top: 330px; width: 680px; color: #fbf9f4; font-weight: 900; font-size: 80px; line-height: 1.06; letter-spacing: -0.02em; }
+    #sys-claim span { display: block; }
+  </style>
+  <div id="root" data-composition-id="sys" data-width="1920" data-height="1080">
+    <canvas id="sys-canvas" width="1920" height="1080"></canvas>
+    <div id="sys-scrim"></div>
+
+    <div id="sys-l10" class="clip top" data-start="0.8" data-duration="4.4" data-track-index="2"><span id="sys-l10a" style="display:block">What if technology adapted to <i>Anganwadi workers</i></span><span id="sys-l10b" style="display:block; color:#e9e3d6">and not the other way round?</span></div>
+
+    <div id="sys-logo" class="clip" data-start="6.6" data-duration="2.6" data-track-index="3" style="position:absolute; inset:0">
+      <img id="sys-mark" src="assets/mark-gold.svg" alt="Balamitra mark" />
+      <div id="sys-became"><span id="sys-becamei" style="display:inline-block">That question became <i>Balamitra.</i></span></div>
+    </div>
+
+        <div id="sys-l12c" class="clip col" data-start="9.5" data-duration="2.05" data-track-index="5"><span id="sys-l12ci" style="display:block">Every workflow.<br /><i>One voice.</i></span></div>
+    <div id="sys-l13" class="clip" data-start="11.65" data-duration="2.85" data-track-index="6" style="position:absolute; inset:0">
+      <div id="sys-claim"><span id="sys-c1">ONE VOICE.</span><span id="sys-c2">ONE INTELLIGENT</span><span id="sys-c3" style="color:#f0b31c">ECOSYSTEM.</span></div>
+    </div>
+    <div id="sys-wash"></div>
+  </div>
+  <script>
+    (function () {
+      const START = 26.5; // where this scene sits on the film's clock
+      const T = THREE;
+      const W = 1920, H = 1080;
+      const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const eio = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const eout = (t) => 1 - Math.pow(1 - t, 3);
+      function rng(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+      const MODULES = [
+        ["Child", "development"], ["Nutrition"], ["Maternal", "care"], ["Attendance"],
+        ["Health", "records"], ["Reports"], ["Growth", "monitoring"],
+      ];
+      const N = MODULES.length;
+      const GOLD = "#F0B31C", CREAM = "#FBF9F4";
+
+      // ---------- textures drawn in code ----------
+      function paperCanvas(seed) {
+        const c = document.createElement("canvas"); c.width = 512; c.height = 640;
+        const g = c.getContext("2d"); const r = rng(seed);
+        g.fillStyle = "#F3EEE2"; g.fillRect(0, 0, 512, 640);
+        g.fillStyle = "#E6DFCD"; g.fillRect(0, 0, 512, 58);
+        g.strokeStyle = "#A9B8C8"; g.lineWidth = 1.6;
+        for (let y = 98; y < 630; y += 37) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+        g.strokeStyle = "#D26B6B"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(58, 0); g.lineTo(58, 640); g.stroke();
+        g.strokeStyle = "#B9C3CC"; g.lineWidth = 1.3;
+        [218, 333, 422].forEach((x) => { g.beginPath(); g.moveTo(x, 58); g.lineTo(x, 640); g.stroke(); });
+        g.strokeStyle = "#1F2F6B"; g.lineWidth = 2.4; g.lineJoin = "round"; g.lineCap = "round";
+        for (let y = 90; y < 630; y += 37) {
+          [[70, 205], [228, 320], [343, 410], [432, 500]].forEach(([a, b]) => {
+            if (r() < 0.18) return;
+            const end = a + (b - a) * (0.45 + r() * 0.55);
+            let x = a; g.beginPath(); g.moveTo(a, y - 10);
+            while (x < end) { x += 5 + r() * 7; g.lineTo(x, y - 5 - r() * 16); }
+            g.stroke();
+          });
+        }
+        return c;
+      }
+      function icon(g, k) {
+        g.strokeStyle = GOLD; g.fillStyle = GOLD; g.lineWidth = 13; g.lineCap = "round"; g.lineJoin = "round";
+        const cx = 256, cy = 205;
+        g.beginPath();
+        if (k === 0) { // a child's face
+          g.arc(cx, cy, 82, 0, Math.PI * 2); g.stroke();
+          g.beginPath(); g.arc(cx - 30, cy - 14, 10, 0, 7); g.arc(cx + 30, cy - 14, 10, 0, 7); g.fill();
+          g.beginPath(); g.arc(cx, cy + 14, 36, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+          g.beginPath(); g.moveTo(cx - 10, cy - 82); g.quadraticCurveTo(cx + 6, cy - 112, cx + 30, cy - 98); g.stroke();
+        } else if (k === 1) { // a bowl with a leaf
+          g.moveTo(cx - 100, cy); g.lineTo(cx + 100, cy); g.stroke();
+          g.beginPath(); g.arc(cx, cy, 100, 0, Math.PI); g.stroke();
+          g.beginPath(); g.moveTo(cx - 10, cy - 18); g.quadraticCurveTo(cx - 40, cy - 100, cx + 40, cy - 112); g.quadraticCurveTo(cx + 50, cy - 40, cx - 10, cy - 18); g.stroke();
+        } else if (k === 2) { // mother holding a baby
+          g.arc(cx - 20, cy - 70, 34, 0, 7); g.stroke();
+          g.beginPath(); g.moveTo(cx - 90, cy + 100); g.quadraticCurveTo(cx - 80, cy - 20, cx - 20, cy - 22); g.quadraticCurveTo(cx + 40, cy - 20, cx + 50, cy + 100); g.stroke();
+          g.beginPath(); g.arc(cx + 40, cy + 18, 30, 0, 7); g.stroke();
+        } else if (k === 3) { // register with ticks
+          g.rect(cx - 80, cy - 100, 160, 200); g.stroke();
+          for (let j = 0; j < 3; j++) { const y = cy - 52 + j * 54; g.beginPath(); g.moveTo(cx - 52, y); g.lineTo(cx - 36, y + 16); g.lineTo(cx - 10, y - 14); g.stroke(); g.beginPath(); g.moveTo(cx + 12, y); g.lineTo(cx + 52, y); g.stroke(); }
+        } else if (k === 4) { // heart with a pulse
+          g.moveTo(cx, cy + 92); g.bezierCurveTo(cx - 150, cy - 10, cx - 70, cy - 120, cx, cy - 56); g.bezierCurveTo(cx + 70, cy - 120, cx + 150, cy - 10, cx, cy + 92); g.stroke();
+          g.beginPath(); g.moveTo(cx - 70, cy); g.lineTo(cx - 28, cy); g.lineTo(cx - 10, cy - 36); g.lineTo(cx + 12, cy + 30); g.lineTo(cx + 28, cy); g.lineTo(cx + 70, cy); g.stroke();
+        } else if (k === 5) { // a report page
+          g.moveTo(cx - 75, cy - 100); g.lineTo(cx + 35, cy - 100); g.lineTo(cx + 75, cy - 60); g.lineTo(cx + 75, cy + 100); g.lineTo(cx - 75, cy + 100); g.closePath(); g.stroke();
+          for (let j = 0; j < 4; j++) { g.beginPath(); g.moveTo(cx - 45, cy - 40 + j * 38); g.lineTo(cx + 45 - (j === 3 ? 40 : 0), cy - 40 + j * 38); g.stroke(); }
+        } else { // a height ruler with a child's mark
+          g.rect(cx - 30, cy - 110, 60, 220); g.stroke();
+          for (let j = 0; j < 6; j++) { g.beginPath(); g.moveTo(cx - 30, cy - 80 + j * 34); g.lineTo(cx - 30 + (j % 2 ? 22 : 34), cy - 80 + j * 34); g.stroke(); }
+          g.beginPath(); g.moveTo(cx + 70, cy + 60); g.lineTo(cx + 70, cy - 70); g.moveTo(cx + 46, cy - 44); g.lineTo(cx + 70, cy - 72); g.lineTo(cx + 94, cy - 44); g.stroke();
+        }
+      }
+      function moduleCanvas(k) {
+        const c = document.createElement("canvas"); c.width = 512; c.height = 640;
+        const g = c.getContext("2d");
+        g.fillStyle = "#1A2128"; g.fillRect(0, 0, 512, 640);
+        g.fillStyle = GOLD; g.fillRect(0, 0, 512, 16);
+        icon(g, k);
+        g.fillStyle = CREAM; g.textAlign = "center"; g.textBaseline = "alphabetic";
+        const lines = MODULES[k];
+        const size = lines.some((l) => l.length > 9) ? 78 : 88;
+        g.font = `700 ${size}px Inter`;
+        const y0 = lines.length === 1 ? 500 : 455;
+        lines.forEach((l, j) => g.fillText(l, 256, y0 + j * (size + 10)));
+        return c;
+      }
+      function backdropCanvas() {
+        const c = document.createElement("canvas"); c.width = 1024; c.height = 576;
+        const g = c.getContext("2d");
+        const gr = g.createRadialGradient(512, 300, 20, 512, 300, 620);
+        gr.addColorStop(0, "#26303a"); gr.addColorStop(0.55, "#151b21"); gr.addColorStop(1, "#0d1115");
+        g.fillStyle = gr; g.fillRect(0, 0, 1024, 576);
+        return c;
+      }
+      const tex = (c) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+      // ---------- scene ----------
+      const canvas = document.getElementById("sys-canvas");
+      const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false });
+      renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+      const scene = new T.Scene();
+      scene.background = new T.Color("#0d1115");
+      scene.fog = new T.Fog("#0d1115", 16, 40);
+      const camera = new T.PerspectiveCamera(40, W / H, 0.1, 100);
+
+      scene.add(new T.HemisphereLight("#cfd8e3", "#1a1410", 0.55));
+      const key = new T.DirectionalLight("#ffdca8", 2.6); key.position.set(-7, 9, 11);
+      key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+      Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+      scene.add(key);
+      const rim = new T.DirectionalLight("#8fb5ff", 1.4); rim.position.set(6, 4, -9); scene.add(rim);
+      const voiceLight = new T.PointLight("#39FF88", 0, 14, 2); scene.add(voiceLight);
+
+      let backdrop, floor;
+      const mods = [];
+      const bars = 35;
+      let barMesh, wave;
+      const tubes = [], pulses = [];
+      const ringC = new T.Vector3(2.6, 0, 0);
+
+      function build() {
+        backdrop = new T.Mesh(new T.PlaneGeometry(90, 50), new T.MeshBasicMaterial({ map: tex(backdropCanvas()), fog: false }));
+        backdrop.position.set(0, 2, -16); scene.add(backdrop);
+        floor = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshStandardMaterial({ color: "#151a1f", roughness: 0.9 }));
+        floor.rotation.x = -Math.PI / 2; floor.position.y = -6.2; floor.receiveShadow = true; scene.add(floor);
+
+        const geo = new T.BoxGeometry(1.6, 2.0, 0.045);
+        for (let i = 0; i < N; i++) {
+          const edge = new T.MeshStandardMaterial({ color: GOLD, emissive: new T.Color(GOLD), emissiveIntensity: 0.1, roughness: 0.5 });
+          const front = new T.MeshStandardMaterial({ map: tex(paperCanvas(900 + i * 17)), roughness: 0.85 });
+          const back = new T.MeshStandardMaterial({ map: tex(moduleCanvas(i)), roughness: 0.6, emissive: new T.Color("#ffffff"), emissiveMap: null, emissiveIntensity: 0 });
+          const m = new T.Mesh(geo, [edge, edge, edge, edge, front, back]);
+          m.castShadow = true;
+          const r = rng(40 + i * 31);
+          const row = new T.Vector3((i - 3) * 1.8, 0, -0.14 * (i - 3) * (i - 3));
+          const th = Math.PI / 2 - (i * 2 * Math.PI) / N;
+          const ring = new T.Vector3(ringC.x + 3.7 * Math.cos(th), ringC.y + 3.7 * Math.sin(th), 0);
+          const start = new T.Vector3(row.x + (r() - 0.5) * 3, -10 - r() * 3.5, -1.5 + r() * 2);
+          mods.push({ m, edge, back, row, ring, start, rx: (r() - 0.5) * 1.2, ry: (r() - 0.5) * 1.0, rz: (r() - 0.5) * 1.3 });
+          scene.add(m);
+        }
+
+        wave = new T.Group(); scene.add(wave);
+        barMesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), bars);
+        barMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        for (let i = 0; i < bars; i++) barMesh.setColorAt(i, new T.Color(GOLD));
+        wave.add(barMesh);
+
+        const tubeMat = new T.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.85, toneMapped: false });
+        const pulseGeo = new T.SphereGeometry(0.075, 16, 12);
+        for (let i = 0; i < N; i++) {
+          const tm = new T.Mesh(new T.BufferGeometry(), tubeMat); scene.add(tm); tubes.push(tm);
+          const p = new T.Mesh(pulseGeo, new T.MeshBasicMaterial({ color: "#39FF88", toneMapped: false })); scene.add(p); pulses.push(p);
+        }
+      }
+
+      // ---------- the clock ----------
+      const CAM = [
+        [0.0, [0, -4.2, 10.5], [0, -2.8, 0]],
+        [3.0, [0, 0.4, 11.0], [0, -0.45, 0]],
+        [6.4, [0, 0.35, 11.5], [0, -0.5, 0]],
+        [8.9, [0, 0.5, 13.2], [0, -0.5, 0]],
+        [10.8, [0, 0.8, 14.6], [0.15, 0.0, 0]],
+        [13.3, [0.8, 1.7, 14.0], [0.4, 0.0, 0]],
+        [14.4, [1.3, 1.3, 13.2], [0.7, 0.0, 0]],
+        [15.05, [2.6, 0.05, 2.6], [2.6, 0.0, 0]],
+      ];
+      function camAt(t) {
+        let k = 0; while (k < CAM.length - 2 && t > CAM[k + 1][0]) k++;
+        const [ta, pa, la] = CAM[k], [tb, pb, lb] = CAM[k + 1];
+        const u = eio(clamp((t - ta) / (tb - ta)));
+        camera.position.set(lerp(pa[0], pb[0], u), lerp(pa[1], pb[1], u), lerp(pa[2], pb[2], u));
+        camera.lookAt(lerp(la[0], lb[0], u), lerp(la[1], lb[1], u), lerp(la[2], lb[2], u));
+      }
+      const ramp = (t, a, b, f = 0.35) => clamp((t - a) / f) * clamp((b - t) / f);
+      function voice(t) { return Math.max(ramp(t, 4.5, 9.0), ramp(t, 10.3, 15.4)); }
+      function syll(t) {
+        const s = Math.max(0, Math.sin(t * 2 * Math.PI * 3.1 + Math.sin(t * 1.7) * 2.2));
+        return (0.3 + 0.7 * Math.pow(s, 0.6)) * (0.72 + 0.28 * Math.sin(t * 2 * Math.PI * 0.43));
+      }
+      class Sub extends T.Curve {
+        constructor(c, p) { super(); this.c = c; this.p = p; }
+        getPoint(u, out = new T.Vector3()) { return this.c.getPoint(u * this.p, out); }
+      }
+      const dummy = new T.Object3D(), col = new T.Color(), cG = new T.Color(GOLD), cV = new T.Color("#39FF88");
+
+      function render(t) {
+        camAt(t);
+        const g2 = (i) => eio(clamp((t - 8.9 - i * 0.05) / 1.8)); // row -> ring
+        // modules: rise, flip, gather
+        mods.forEach((d, i) => {
+          const rise = eout(clamp((t - i * 0.12) / 2.9));
+          const flip = eio(clamp((t - 2.8 - i * 0.28) / 0.9));
+          const g = g2(i);
+          const p = new T.Vector3().lerpVectors(d.start, d.row, rise);
+          p.lerp(d.ring, g);
+          p.y += Math.sin(Math.PI * flip) * 0.3;
+          d.m.position.copy(p);
+          d.m.rotation.set(d.rx * (1 - rise), d.ry * (1 - rise) + Math.PI * flip, d.rz * (1 - rise));
+        });
+        // the waveform: gold at rest, green while it listens
+        const wpos = new T.Vector3(0, -2.3, 0.5).lerp(ringC, g2(3));
+        wave.position.copy(wpos);
+        const appear = eout(clamp((t - 4.2) / 0.8));
+        const v = voice(t), sy = syll(t);
+        col.copy(cG).lerp(cV, v);
+        for (let i = 0; i < bars; i++) {
+          const c = i - (bars - 1) / 2;
+          const w = Math.exp(-Math.pow(c / 10.5, 2));
+          const n = 0.5 + 0.5 * Math.sin(i * 0.9 + t * 11.3) * Math.cos(i * 0.37 - t * 7.1);
+          const h = (0.05 + v * sy * w * (0.25 + 1.15 * n)) * appear;
+          dummy.position.set(c * 0.13, 0, 0); dummy.scale.set(0.075, Math.max(0.001, h), 0.075); dummy.updateMatrix();
+          barMesh.setMatrixAt(i, dummy.matrix); barMesh.setColorAt(i, col);
+        }
+        barMesh.instanceMatrix.needsUpdate = true; barMesh.instanceColor.needsUpdate = true;
+        voiceLight.position.copy(wpos).add(new T.Vector3(0, 0, 0.8));
+        voiceLight.intensity = 26 * v * (0.6 + 0.4 * sy) * appear;
+        // threads from the voice to every module, then pulses along them
+        mods.forEach((d, i) => {
+          const draw = eio(clamp((t - 4.9 - i * 0.12) / 0.9));
+          const tm = tubes[i];
+          tm.geometry.dispose();
+          const end = d.m.position.clone();
+          const dir = end.clone().sub(wpos); const len = dir.length(); dir.normalize();
+          const a = wpos.clone().add(dir.clone().multiplyScalar(0.25));
+          const b = end.clone().sub(dir.clone().multiplyScalar(Math.min(1.0, len * 0.3)));
+          const mid = a.clone().lerp(b, 0.5).add(new T.Vector3(0, 0, 0.9));
+          const curve = new T.QuadraticBezierCurve3(a, mid, b);
+          if (draw > 0.001) { tm.geometry = new T.TubeGeometry(new Sub(curve, draw), 28, 0.016, 6, false); tm.visible = true; }
+          else { tm.geometry = new T.BufferGeometry(); tm.visible = false; }
+          // a pulse leaves the voice and lands in the module
+          const P = 1.5, off = 10.7 + i * 0.21;
+          const ph = t >= off ? ((t - off) % P) / P : -1;
+          const on = t >= off && t < 14.45;
+          pulses[i].visible = on && ph < 0.92;
+          if (on) pulses[i].position.copy(curve.getPoint(clamp(ph / 0.92)));
+          const hit = on ? Math.exp(-Math.pow((ph - 0.95) / 0.06, 2)) : 0;
+          d.edge.emissiveIntensity = 0.1 + 1.6 * hit + 0.25 * draw * v;
+        });
+        renderer.render(scene, camera);
+      }
+
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      const ready = (document.fonts && document.fonts.load ? Promise.all([document.fonts.load("700 88px Inter"), document.fonts.load("900 80px Inter")]).catch(() => {}) : Promise.resolve())
+        .then(() => { build(); render(0); });
+      window.__hf.buildReady["sys"] = ready;
+      let built = false; ready.then(() => (built = true));
+      const toLocal = (g) => (g >= START - 0.5 ? g - START : g);
+      window.addEventListener("hf-seek", (e) => {
+        const lt = clamp(toLocal(e.detail.time), 0, 15.1);
+        if (built) render(lt);
+        else e.detail.waitUntil(ready.then(() => render(lt)));
+      });
+
+      // ---------- the words ----------
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#sys-canvas", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power1.out" }, 0.45);
+      tl.fromTo("#sys-scrim", { opacity: 0 }, { opacity: 0.62, duration: 0.4, ease: "power1.out" }, 6.5);
+      tl.fromTo("#sys-scrim", { opacity: 0.62 }, { opacity: 0, duration: 0.4, ease: "power1.in", immediateRender: false }, 8.95);
+      tl.fromTo("#sys-wash", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.in" }, 14.6);
+      const wipe = (el, a, b) => {
+        tl.fromTo(el, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power2.out" }, a);
+        tl.fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.25, ease: "power1.in" }, b - 0.3);
+      };
+      wipe("#sys-l10a", 0.8, 5.2); wipe("#sys-l10b", 2.1, 5.2);
+      wipe("#sys-l12ci", 9.5, 11.55);
+      // the mark is drawn on by a wipe from left, as if traced, then the line under it
+      tl.fromTo("#sys-mark", { clipPath: "inset(0% 100% 0% 0%)", scale: 0.94 }, { clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: 1.0, ease: "power2.inOut" }, 6.7);
+      tl.fromTo("#sys-becamei", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power2.out" }, 7.2);
+      tl.fromTo("#sys-logo > *", { opacity: 1 }, { opacity: 0, duration: 0.3 }, 8.9);
+      ["#sys-c1", "#sys-c2", "#sys-c3"].forEach((c, i) => tl.fromTo(c, { opacity: 0 }, { opacity: 1, duration: 0.01 }, 11.75 + i * 0.35));
+      window.__timelines["sys"] = tl;
+    })();
+  </script>
+</template>

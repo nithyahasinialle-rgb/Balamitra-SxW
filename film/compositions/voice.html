@@ -1,0 +1,190 @@
+<template>
+  <style>
+    @font-face { font-family: "IndicUI"; src: local("Nirmala UI"), local("NirmalaUI"); }
+    #root { position: absolute; inset: 0; background: #fbf9f4; overflow: hidden; font-family: "Inter", sans-serif; }
+    #vo-mic { position: absolute; left: 410px; top: 390px; width: 300px; height: 300px; }
+    .dome { position: absolute; inset: 0; border-radius: 50%; }
+    #vo-gold { background: radial-gradient(circle at 38% 30%, #ffe08a 0%, #f0b31c 42%, #c08c0a 78%, #8a6200 100%); box-shadow: 0 26px 50px rgba(168,116,0,0.35), inset 0 -14px 26px rgba(90,60,0,0.35); }
+    #vo-green { opacity: 0; background: radial-gradient(circle at 38% 30%, #c9ffe0 0%, #39ff88 42%, #14b85c 80%, #0b7a3c 100%); box-shadow: 0 26px 60px rgba(20,184,92,0.45), inset 0 -14px 26px rgba(0,70,30,0.35); }
+    .ring { position: absolute; inset: 0; border-radius: 50%; border: 5px solid #1fbf66; }
+    #vo-icon { position: absolute; left: 95px; top: 70px; width: 110px; height: 160px; }
+    #vo-cap { position: absolute; left: 260px; top: 712px; width: 600px; text-align: center; color: #2f3a44; font-weight: 700; font-size: 30px; letter-spacing: 0.08em; }
+    .lang { position: absolute; width: 320px; margin: -26px 0 0 -160px; text-align: center; font-family: "IndicUI", "Inter", sans-serif; font-weight: 700; font-size: 40px; line-height: 52px; color: #2f3a44; white-space: nowrap; }
+    .copy { position: absolute; left: 1020px; width: 780px; color: #151c22; }
+    #vo-a { top: 330px; font-weight: 800; font-size: 72px; line-height: 1.1; letter-spacing: -0.02em; }
+    #vo-a i { font-style: normal; color: #a87400; }
+    #vo-q { top: 300px; font-weight: 700; font-size: 50px; letter-spacing: -0.01em; }
+    #vo-chip { position: absolute; left: 1020px; top: 800px; padding: 14px 30px 14px 22px; border-radius: 40px; background: #ffffff; box-shadow: 0 8px 22px rgba(21,28,34,0.12); color: #151c22; font-weight: 800; font-size: 34px; white-space: nowrap; }
+    #vo-chip b { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: #1fbf66; margin-right: 14px; vertical-align: 2px; }
+    #vo-shape { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    #vo-claim { top: 330px; font-weight: 900; font-size: 116px; line-height: 1.02; letter-spacing: -0.025em; }
+    #vo-claim i { font-style: normal; color: #a87400; }
+    #vo-bharat { position: absolute; left: 1020px; top: 582px; color: #2f3a44; font-weight: 800; font-size: 44px; letter-spacing: 0.02em; }
+  </style>
+  <div id="root" data-composition-id="voice" data-width="1920" data-height="1080">
+    <div id="vo-mic">
+      <div class="ring" id="vo-r1"></div><div class="ring" id="vo-r2"></div><div class="ring" id="vo-r3"></div>
+      <div class="dome" id="vo-gold"></div>
+      <div class="dome" id="vo-green"></div>
+      <svg id="vo-icon" viewBox="0 0 110 160" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="6" width="50" height="86" rx="25" fill="#151c22" /><path d="M12 70 a43 43 0 0 0 86 0" fill="none" stroke="#151c22" stroke-width="10" stroke-linecap="round" /><line x1="55" y1="114" x2="55" y2="148" stroke="#151c22" stroke-width="10" stroke-linecap="round" /></svg>
+    </div>
+    <div id="vo-cap">ONE BUTTON</div>
+    <div class="lang" id="vo-g1" style="left:350px; top:290px">बोलिए</div>
+    <div class="lang" id="vo-g2" style="left:770px; top:290px">ಮಾತನಾಡಿ</div>
+    <div class="lang" id="vo-g3" style="left:770px; top:800px">మాట్లాడండి</div>
+    <div class="lang" id="vo-g4" style="left:350px; top:800px">बोला</div>
+    <div class="lang" id="vo-g5" style="left:190px; top:545px">Speak</div>
+
+    <div id="vo-ac" class="clip" data-start="0.15" data-duration="2.75" data-track-index="1" style="position:absolute; inset:0">
+      <div class="copy" id="vo-a"><span id="vo-a1" style="display:block">No typing. No menus.</span><span id="vo-a2" style="display:block; margin-top:18px">Just <i>one button</i><br />and her voice.</span></div>
+    </div>
+    <svg id="vo-shape" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><polyline id="vo-line" fill="none" stroke="#1fbf66" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" points="" /></svg>
+    <div id="vo-dc" class="clip" data-start="2.95" data-duration="3.35" data-track-index="2" style="position:absolute; inset:0">
+      <div class="copy" id="vo-q"><span id="vo-q1" style="display:block">“Ravi weighs 12.8 kilos.”</span></div>
+      <div class="copy" id="vo-q2w" style="top:300px; font-weight:700; font-size:50px; letter-spacing:-0.01em"><span id="vo-q2" style="display:block">“Meena ate her full meal.”</span></div>
+      <div id="vo-chip"><span id="vo-chip1" style="display:inline-block"><b></b>Growth record updated</span></div>
+      <div id="vo-chip2w" style="position:absolute; left:1020px; top:800px; padding:14px 30px 14px 22px; border-radius:40px; background:#ffffff; box-shadow:0 8px 22px rgba(21,28,34,0.12); color:#151c22; font-weight:800; font-size:34px; white-space:nowrap"><span id="vo-chip2" style="display:inline-block"><b style="display:inline-block; width:22px; height:22px; border-radius:50%; background:#1fbf66; margin-right:14px; vertical-align:2px"></b>Meal noted</span></div>
+    </div>
+    <div id="vo-cc" class="clip" data-start="6.3" data-duration="1.7" data-track-index="3" style="position:absolute; inset:0">
+      <div class="copy" id="vo-claim"><span id="vo-c1" style="display:block">INDIA RUNS</span><span id="vo-c2" style="display:block">ON <i>VOICE.</i></span></div>
+      <div id="vo-bharat"><span id="vo-bh" style="display:inline-block"><canvas id="vo-flag" width="1600" height="200" aria-label="Built for Bharat" style="display:block; width:800px; height:100px"></canvas></span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const START = 41.5;
+      const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const eio = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const NP = 160;
+      // target shapes as point lists of equal length
+      function along(pts) {
+        const seg = []; let tot = 0;
+        for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+        const out = [];
+        for (let k = 0; k < NP; k++) {
+          let d = (tot * k) / (NP - 1), i = 0;
+          while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+          const u = seg[i] ? d / seg[i] : 0;
+          out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]);
+        }
+        return out;
+      }
+      const CHECK = along([[1180, 620], [1290, 720], [1530, 500]]);
+      const HEART = [];
+      for (let k = 0; k < NP; k++) {
+        const a = Math.PI + (2 * Math.PI * k) / (NP - 1);
+        const x = 16 * Math.pow(Math.sin(a), 3);
+        const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+        HEART.push([1350 + x * 9, 600 - y * 9]);
+      }
+      function wave(t, amp) {
+        const out = [];
+        for (let k = 0; k < NP; k++) {
+          const u = k / (NP - 1);
+          const env = Math.pow(Math.sin(Math.PI * u), 1.3);
+          const s = Math.sin(u * 46 + t * 14) * (0.55 + 0.45 * Math.sin(u * 9 - t * 5));
+          out.push([1020 + 700 * u, 610 + amp * env * s * 90]);
+        }
+        return out;
+      }
+      const line = document.getElementById("vo-line");
+      function render(t) {
+        const vis = t >= 2.95 && t < 6.28;
+        line.style.opacity = vis ? 1 : 0;
+        if (!vis) return;
+        // speech 1: talk, then the line settles into a tick; speech 2: talk, then a heart
+        const talk1 = clamp((t - 2.95) / 0.2) * (1 - eio(clamp((t - 3.35) / 0.4)));
+        const talk2 = clamp((t - 4.6) / 0.2) * (1 - eio(clamp((t - 4.85) / 0.4)));
+        const w = wave(t, Math.max(talk1, talk2) * 1.0 + 0.05);
+        let target = CHECK, m = eio(clamp((t - 3.35) / 0.4)) * (1 - eio(clamp((t - 4.45) / 0.2)));
+        if (t >= 4.7) { target = HEART; m = eio(clamp((t - 4.85) / 0.4)); }
+        let s = "";
+        for (let k = 0; k < NP; k++) s += (w[k][0] + (target[k][0] - w[k][0]) * m).toFixed(1) + "," + (w[k][1] + (target[k][1] - w[k][1]) * m).toFixed(1) + " ";
+        line.setAttribute("points", s);
+      }
+      // the waving tricolour fills the letters: saffron, white with the Ashoka Chakra, green
+      function drawFlagText(cv, opt, t, u) {
+        const g = cv.getContext("2d");
+        const W = cv.width, H = cv.height;
+        g.clearRect(0, 0, W, H);
+        g.font = opt.font; g.letterSpacing = opt.spacing || "0px";
+        g.textAlign = opt.align; g.textBaseline = "alphabetic";
+        const m = g.measureText(opt.text);
+        const asc = m.actualBoundingBoxAscent, desc = Math.max(0, m.actualBoundingBoxDescent);
+        const left = opt.align === "center" ? opt.x - m.width / 2 : opt.x;
+        const top = opt.y - asc, bot = opt.y + desc, h = bot - top;
+        if (u <= 0) { g.fillStyle = opt.ink; g.fillText(opt.text, opt.x, opt.y); return; }
+        {
+          const k = g;
+          const reach = left + (m.width + 40) * u;
+          for (let x = Math.floor(left - 4); x < Math.min(reach, left + m.width + 8); x += 2) {
+            const p = (x - left) / m.width;
+            const ph = p * 3.2 * Math.PI - t * 5.5;
+            const dy = h * 0.09 * Math.sin(ph);
+            const y0 = top - h * 0.12 + dy, band = (h * 1.24) / 3;
+            k.fillStyle = "#FF9933"; k.fillRect(x, y0 - h, 2.6, band + h);
+            k.fillStyle = "#FFFFFF"; k.fillRect(x, y0 + band, 2.6, band);
+            k.fillStyle = "#138808"; k.fillRect(x, y0 + 2 * band, 2.6, band + h);
+            const sh = 0.14 * Math.cos(ph);
+            k.fillStyle = sh > 0 ? `rgba(255,255,255,${sh.toFixed(3)})` : `rgba(0,0,0,${(-sh).toFixed(3)})`;
+            k.fillRect(x, y0 - h, 2.6, 3 * h);
+          }
+          // the chakra at the centre of the words, riding the same wave
+          const cx = left + m.width / 2, p = 0.5, ph = p * 3.2 * Math.PI - t * 5.5;
+          const cy = top - h * 0.12 + h * 0.09 * Math.sin(ph) + (h * 1.24) / 2, r = h * 0.19;
+          if (reach > cx + r) {
+            k.strokeStyle = "#000080"; k.fillStyle = "#000080"; k.lineWidth = Math.max(1.5, r * 0.12);
+            k.beginPath(); k.arc(cx, cy, r, 0, Math.PI * 2); k.stroke();
+            k.lineWidth = Math.max(1, r * 0.05);
+            for (let s = 0; s < 24; s++) { const a = (s * Math.PI) / 12; k.beginPath(); k.moveTo(cx, cy); k.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); k.stroke(); }
+            k.beginPath(); k.arc(cx, cy, r * 0.18, 0, Math.PI * 2); k.fill();
+          }
+          // keep the cloth only inside the letters, then put ink behind where it has not reached yet
+          g.globalCompositeOperation = "destination-in";
+          g.fillStyle = "#000"; g.fillText(opt.text, opt.x, opt.y);
+          g.globalCompositeOperation = "destination-over";
+          g.fillStyle = opt.ink; g.fillText(opt.text, opt.x, opt.y);
+          g.globalCompositeOperation = "source-over";
+          // a fine outline keeps the white band readable on cream
+          g.save(); g.beginPath(); g.rect(0, 0, Math.min(W, reach), H); g.clip();
+          g.globalCompositeOperation = "destination-over"; g.strokeStyle = opt.ink; g.lineWidth = opt.outline * 2; g.lineJoin = "round"; g.strokeText(opt.text, opt.x, opt.y);
+          g.restore();
+        }
+      }
+      const flagCv = document.getElementById("vo-flag");
+      const VO_OPT = { text: "Built for Bharat.", font: "900 116px Inter", spacing: "0px", align: "left", x: 4, y: 150, ink: "#151c22", outline: 3 };
+      const toLocal = (g) => (g >= START - 0.5 ? g - START : g);
+      window.addEventListener("hf-seek", (e) => { const lt = clamp(toLocal(e.detail.time), 0, 8); render(lt); drawFlagText(flagCv, VO_OPT, lt, eio(clamp((lt - 7.15) / 0.6))); });
+      render(0); drawFlagText(flagCv, VO_OPT, 0, 0);
+
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#vo-mic", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.5)" }, 0.1);
+      tl.fromTo("#vo-cap", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.5);
+      // the press: the dome sinks, turns green and starts to listen
+      tl.fromTo("#vo-mic", { scale: 1 }, { scale: 0.92, duration: 0.12, ease: "power2.in", immediateRender: false }, 1.2);
+      tl.fromTo("#vo-mic", { scale: 0.92 }, { scale: 1, duration: 0.35, ease: "back.out(2)", immediateRender: false }, 1.32);
+      tl.fromTo("#vo-green", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 1.25);
+      tl.fromTo("#vo-cap", { opacity: 1 }, { opacity: 0, duration: 0.15, immediateRender: false }, 1.25);
+      ["#vo-r1", "#vo-r2", "#vo-r3"].forEach((r, i) => {
+        tl.fromTo(r, { scale: 1, opacity: 0.8 }, { scale: 1.9, opacity: 0, duration: 1.2, ease: "power1.out", repeat: 3 }, 1.35 + i * 0.4);
+      });
+      tl.fromTo("#vo-green", { opacity: 1 }, { opacity: 0, duration: 0.3, immediateRender: false }, 6.4);
+      // she can speak in her own language
+      [1.5, 1.75, 2.0, 2.25, 2.5].forEach((at, i) => tl.fromTo("#vo-g" + (i + 1), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" }, at));
+      const wipe = (el, a, b, d = 0.6) => {
+        tl.fromTo(el, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: d, ease: "power2.out" }, a);
+        tl.fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power1.in" }, b - 0.22);
+      };
+      wipe("#vo-a1", 0.2, 2.9); wipe("#vo-a2", 0.85, 2.9);
+      wipe("#vo-q1", 2.95, 4.6, 0.35); wipe("#vo-chip1", 3.65, 4.6, 0.3);
+      wipe("#vo-q2", 4.6, 6.3, 0.35); wipe("#vo-chip2", 5.15, 6.3, 0.3);
+      tl.fromTo("#vo-chip", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 3.65);
+      tl.fromTo("#vo-chip", { opacity: 1 }, { opacity: 0, duration: 0.05, immediateRender: false }, 4.55);
+      tl.fromTo("#vo-chip2w", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 5.15);
+      tl.fromTo("#vo-c1", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 6.35);
+      tl.fromTo("#vo-c2", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 6.6);
+      tl.fromTo("#vo-bh", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.out" }, 6.9);
+      window.__timelines["voice"] = tl;
+    })();
+  </script>
+</template>

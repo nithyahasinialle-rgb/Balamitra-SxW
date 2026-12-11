@@ -1,0 +1,105 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; }
+    #ec-ground { position: absolute; inset: 0; background: #fbf9f4; }
+    #ec-wave { position: absolute; left: 260px; top: 210px; width: 1400px; height: 220px; }
+    #ec-mark { position: absolute; left: 765px; top: 150px; width: 390px; height: 220px; }
+    #ec-name { position: absolute; left: 0; right: 0; top: 400px; text-align: center; color: #151c22; font-weight: 900; font-size: 100px; letter-spacing: 0.12em; }
+    #ec-tag { position: absolute; left: 0; right: 0; top: 545px; text-align: center; color: #151c22; font-weight: 700; font-size: 56px; letter-spacing: -0.01em; }
+    #ec-tag i { font-style: normal; color: #a87400; }
+    #ec-bharat { position: absolute; left: 0; right: 0; top: 648px; text-align: center; color: #a87400; font-weight: 900; font-size: 38px; letter-spacing: 0.16em; }
+    #ec-event { position: absolute; left: 0; right: 0; top: 760px; text-align: center; color: #2f3a44; font-weight: 700; font-size: 34px; letter-spacing: 0.02em; }
+    .in { display: inline-block; }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="ec-ground"></div>
+    <svg id="ec-wave" viewBox="0 0 1400 220" xmlns="http://www.w3.org/2000/svg"><path id="ec-wavep" fill="none" stroke="#1f9e57" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="" /></svg>
+    <img id="ec-mark" src="assets/mark.svg" alt="Balamitra mark" />
+    <div id="ec-name"><span class="in" id="ec-namei">BALAMITRA</span></div>
+    <div id="ec-tag"><span class="in" id="ec-tagi">Giving Care a <i>Voice.</i></span></div>
+    <div id="ec-bharat"><span class="in" id="ec-bharati"><canvas id="ec-flag" width="1800" height="140" aria-label="Built for Bharat" style="display:block; width:900px; height:70px"></canvas></span></div>
+    <div id="ec-event"><span class="in" id="ec-eventi">Presenting now at the Scaler × Wispr Flow Hackathon</span></div>
+  </div>
+  <script>
+    (function () {
+      // a spoken phrase as a line: amplitude rises and falls like syllables
+      let d = "M0 110";
+      for (let x = 0; x <= 1400; x += 4) {
+        const u = x / 1400;
+        const env = Math.pow(Math.sin(Math.PI * u), 1.4) * (0.55 + 0.45 * Math.abs(Math.sin(u * Math.PI * 5.3)));
+        const y = 110 - 92 * env * Math.sin(x * 0.085) * Math.cos(x * 0.013);
+        d += ` L${x} ${y.toFixed(1)}`;
+      }
+      const p = document.getElementById("ec-wavep");
+      p.setAttribute("d", d);
+      const L = 4200;
+      // the waving tricolour fills the letters: saffron, white with the Ashoka Chakra, green
+      function drawFlagText(cv, opt, t, u) {
+        const g = cv.getContext("2d");
+        const W = cv.width, H = cv.height;
+        g.clearRect(0, 0, W, H);
+        g.font = opt.font; g.letterSpacing = opt.spacing || "0px";
+        g.textAlign = opt.align; g.textBaseline = "alphabetic";
+        const m = g.measureText(opt.text);
+        const asc = m.actualBoundingBoxAscent, desc = Math.max(0, m.actualBoundingBoxDescent);
+        const left = opt.align === "center" ? opt.x - m.width / 2 : opt.x;
+        const top = opt.y - asc, bot = opt.y + desc, h = bot - top;
+        if (u <= 0) { g.fillStyle = opt.ink; g.fillText(opt.text, opt.x, opt.y); return; }
+        {
+          const k = g;
+          const reach = left + (m.width + 40) * u;
+          for (let x = Math.floor(left - 4); x < Math.min(reach, left + m.width + 8); x += 2) {
+            const p = (x - left) / m.width;
+            const ph = p * 3.2 * Math.PI - t * 5.5;
+            const dy = h * 0.09 * Math.sin(ph);
+            const y0 = top - h * 0.12 + dy, band = (h * 1.24) / 3;
+            k.fillStyle = "#FF9933"; k.fillRect(x, y0 - h, 2.6, band + h);
+            k.fillStyle = "#FFFFFF"; k.fillRect(x, y0 + band, 2.6, band);
+            k.fillStyle = "#138808"; k.fillRect(x, y0 + 2 * band, 2.6, band + h);
+            const sh = 0.14 * Math.cos(ph);
+            k.fillStyle = sh > 0 ? `rgba(255,255,255,${sh.toFixed(3)})` : `rgba(0,0,0,${(-sh).toFixed(3)})`;
+            k.fillRect(x, y0 - h, 2.6, 3 * h);
+          }
+          // the chakra at the centre of the words, riding the same wave
+          const cx = left + m.width / 2, p = 0.5, ph = p * 3.2 * Math.PI - t * 5.5;
+          const cy = top - h * 0.12 + h * 0.09 * Math.sin(ph) + (h * 1.24) / 2, r = h * 0.19;
+          if (reach > cx + r) {
+            k.strokeStyle = "#000080"; k.fillStyle = "#000080"; k.lineWidth = Math.max(1.5, r * 0.12);
+            k.beginPath(); k.arc(cx, cy, r, 0, Math.PI * 2); k.stroke();
+            k.lineWidth = Math.max(1, r * 0.05);
+            for (let s = 0; s < 24; s++) { const a = (s * Math.PI) / 12; k.beginPath(); k.moveTo(cx, cy); k.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); k.stroke(); }
+            k.beginPath(); k.arc(cx, cy, r * 0.18, 0, Math.PI * 2); k.fill();
+          }
+          // keep the cloth only inside the letters, then put ink behind where it has not reached yet
+          g.globalCompositeOperation = "destination-in";
+          g.fillStyle = "#000"; g.fillText(opt.text, opt.x, opt.y);
+          g.globalCompositeOperation = "destination-over";
+          g.fillStyle = opt.ink; g.fillText(opt.text, opt.x, opt.y);
+          g.globalCompositeOperation = "source-over";
+          // a fine outline keeps the white band readable on cream
+          g.save(); g.beginPath(); g.rect(0, 0, Math.min(W, reach), H); g.clip();
+          g.globalCompositeOperation = "destination-over"; g.strokeStyle = opt.ink; g.lineWidth = opt.outline * 2; g.lineJoin = "round"; g.strokeText(opt.text, opt.x, opt.y);
+          g.restore();
+        }
+      }
+      const START = 56;
+      const flagCv = document.getElementById("ec-flag");
+      const EC_OPT = { text: "BUILT FOR BHARAT", font: "900 96px Inter", spacing: "14px", align: "center", x: 900, y: 104, ink: "#151c22", outline: 3 };
+      const clampF = (v) => Math.min(1, Math.max(0, v));
+      const eioF = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      window.addEventListener("hf-seek", (e) => { const g = e.detail.time; const lt = Math.min(4, Math.max(0, g >= START - 0.5 ? g - START : g)); drawFlagText(flagCv, EC_OPT, lt, eioF(clampF((lt - 1.7) / 0.6))); });
+      drawFlagText(flagCv, EC_OPT, 0, 0);
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#ec-ground", { clipPath: "inset(0% 0% 0% 100%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.5, ease: "power3.inOut" }, 0);
+      tl.fromTo(p, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 0.6, ease: "power1.inOut" }, 0.15);
+      // the voice gathers into the mark
+      tl.fromTo("#ec-wave", { scaleX: 1, scaleY: 1, opacity: 1 }, { scaleX: 0.05, scaleY: 0.2, opacity: 0, duration: 0.5, ease: "power3.in", immediateRender: false }, 0.75);
+      tl.fromTo("#ec-mark", { clipPath: "inset(100% 0% 0% 0%)", scale: 0.9 }, { clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: 0.7, ease: "power3.out" }, 0.95);
+      tl.fromTo("#ec-namei", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.55, ease: "power2.out" }, 1.15);
+      tl.fromTo("#ec-tagi", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.5, ease: "power2.out" }, 1.35);
+      tl.fromTo("#ec-bharati", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "power2.out" }, 1.5);
+      tl.fromTo("#ec-eventi", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 1.65);
+      window.__timelines["endcard"] = tl;
+    })();
+  </script>
+</template>

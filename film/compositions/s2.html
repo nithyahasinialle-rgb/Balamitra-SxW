@@ -1,0 +1,101 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0d1115; overflow: hidden; font-family: "Inter", sans-serif; }
+    .box { position: absolute; left: 0; top: 117px; width: 1920px; height: 846px; overflow: hidden; }
+    .inner { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    .tile { position: absolute; overflow: hidden; background: #1a2027; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+    .sheet { position: absolute; width: 400px; height: 520px; background: #f3eee2; box-shadow: 0 14px 34px rgba(0,0,0,0.42); }
+    .sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: linear-gradient(to top, rgba(13,17,21,0.92) 30%, rgba(13,17,21,0)); }
+    .line { position: absolute; left: 192px; bottom: 190px; width: 1500px; color: #fbf9f4; font-weight: 700; font-size: 62px; line-height: 1.14; letter-spacing: -0.012em; text-shadow: 0 2px 22px rgba(0,0,0,0.5); }
+    .line b { color: #f0b31c; font-weight: 900; }
+  </style>
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <!-- the foundation: quick documentary cuts -->
+    <div class="box"><div id="s2-b1" class="inner"><video id="s2-eggs" class="clip fill" src="assets/clips/c2_muted.mp4" muted playsinline data-start="0" data-duration="1.2" data-track-index="1"></video></div></div>
+    <div class="box"><div id="s2-b2" class="inner"><video id="s2-worker" class="clip fill" src="assets/clips/c5_muted.mp4" muted playsinline data-start="1.2" data-duration="1.2" data-media-start="1.5" data-track-index="2"></video></div></div>
+    <div class="box"><div id="s2-b3" class="inner"><img id="s2-comm" class="clip fill" src="assets/clips/p1_muted.jpg" data-start="2.4" data-duration="1.2" data-track-index="3" /></div></div>
+
+    <!-- the burden: the work splits into pieces and paper piles over it -->
+    <div id="s2-frag" style="position:absolute; inset:0">
+      <div id="s2-ta" class="tile" style="left:150px; top:150px; width:420px; height:600px"><video id="s2-va" class="clip fill" src="assets/clips/c4_muted.mp4" muted playsinline data-start="3.6" data-duration="3.9" data-media-start="2" data-track-index="7"></video></div>
+      <div id="s2-tb" class="tile" style="left:640px; top:120px; width:660px; height:372px"><video id="s2-vb" class="clip fill" src="assets/clips/c5_muted.mp4" muted playsinline data-start="3.6" data-duration="3.9" data-media-start="4" data-track-index="8"></video></div>
+      <div id="s2-tc" class="tile" style="left:640px; top:540px; width:660px; height:366px"><video id="s2-vc" class="clip fill" src="assets/clips/c3_muted.mp4" muted playsinline data-start="3.6" data-duration="3.9" data-track-index="9"></video></div>
+      <div id="s2-td" class="tile" style="left:1370px; top:180px; width:420px; height:640px"><img id="s2-vd" class="clip fill" data-start="3.6" data-duration="3.9" data-track-index="10" src="assets/clips/p2_muted.jpg" style="object-position:55% 60%" /></div>
+      <div id="s2-sheets" style="position:absolute; inset:0"></div>
+    </div>
+
+    <div class="scrim"></div>
+    <div id="s2-l3" class="clip line" data-start="0.3" data-duration="3.3" data-track-index="5"><span id="s2-l3i" style="display:block">Anganwadis are a foundation of India's<br />early childhood care.</span></div>
+    <div id="s2-l4" class="clip line" data-start="3.65" data-duration="3.85" data-track-index="6"><span id="s2-l4i" style="display:block">Yet those who hold it up are buried<br />in fragmented paperwork.</span></div>
+  </div>
+  <script>
+    (function () {
+      // seeded PRNG so every render draws the same pages
+      function rng(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+      const host = document.getElementById("s2-sheets");
+      const N = 14;
+      const spots = [];
+      for (let i = 0; i < N; i++) {
+        const r = rng(101 + i * 7);
+        // a register page: ruled rows, column rules, a red margin, handwritten entries
+        let s = '<svg viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg">';
+        s += '<rect x="0" y="0" width="400" height="46" fill="#e6dfcd"/>';
+        for (let y = 80; y < 510; y += 30) s += `<line x1="0" y1="${y}" x2="400" y2="${y}" stroke="#a9b8c8" stroke-width="1.2"/>`;
+        s += '<line x1="46" y1="0" x2="46" y2="520" stroke="#d26b6b" stroke-width="1.6"/>';
+        [170, 260, 330].forEach((x) => (s += `<line x1="${x}" y1="46" x2="${x}" y2="520" stroke="#b9c3cc" stroke-width="1"/>`));
+        // header scribble
+        let hx = 60, d = "M60 28";
+        while (hx < 330) { hx += 6 + r() * 8; d += ` L${hx.toFixed(1)} ${(22 + r() * 12).toFixed(1)}`; }
+        s += `<path d="${d}" fill="none" stroke="#1f2f6b" stroke-width="2.2" stroke-linejoin="round"/>`;
+        for (let y = 72; y < 505; y += 30) {
+          if (r() < 0.12) continue;
+          s += `<path d="M18 ${y - 9} l${(6 + r() * 10).toFixed(1)} ${(-4 - r() * 6).toFixed(1)}" stroke="#33446f" stroke-width="2" fill="none"/>`;
+          [[54, 160], [178, 250], [268, 322], [338, 390]].forEach(([a, b]) => {
+            if (r() < 0.18) return;
+            const end = a + (b - a) * (0.45 + r() * 0.55);
+            let x = a, p = `M${a} ${y - 8}`;
+            while (x < end) { x += 4 + r() * 6; p += ` L${x.toFixed(1)} ${(y - 4 - r() * 13).toFixed(1)}`; }
+            s += `<path d="${p}" fill="none" stroke="${r() < 0.8 ? "#1f2f6b" : "#5a2222"}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>`;
+          });
+        }
+        s += "</svg>";
+        const el = document.createElement("div");
+        el.className = "sheet";
+        el.id = "s2-sheet" + i;
+        el.innerHTML = s;
+        const left = 120 + r() * 1400, top = 40 + r() * 420;
+        el.style.left = left.toFixed(0) + "px";
+        el.style.top = top.toFixed(0) + "px";
+        host.appendChild(el);
+        spots.push({ el, rot: (r() - 0.5) * 34, from: r() < 0.5 ? -1 : 1, fy: r() });
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      // the foundation cuts: each shot gets one slow push
+      ["#s2-b1", "#s2-b2", "#s2-b3"].forEach((b, i) => {
+        tl.fromTo(b, { scale: 1.0 }, { scale: 1.06, duration: 1.2, ease: "none" }, i * 1.2);
+      });
+      tl.fromTo("#s2-frag", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 3.59);
+      // tiles: the work seen as separate pieces, drifting apart
+      const tiles = [["#s2-ta", -26, -3], ["#s2-tb", 18, 2], ["#s2-tc", -14, -2], ["#s2-td", 30, 3]];
+      tiles.forEach(([t, dx, rot], i) => {
+        tl.fromTo(t, { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "power3.out" }, 3.6 + i * 0.08);
+        tl.fromTo(t, { x: 0, rotation: 0 }, { x: dx, rotation: rot, duration: 3.9, ease: "power1.inOut" }, 3.6);
+      });
+      // paper lands, page after page, faster as it piles up
+      spots.forEach((s, i) => {
+        const at = 3.9 + 3.2 * Math.pow(i / N, 0.8);
+        tl.fromTo(s.el,
+          { x: s.from * 1300, y: -260 + s.fy * 200, rotation: s.rot + s.from * 40, opacity: 1 },
+          { x: 0, y: 0, rotation: s.rot, duration: 0.5, ease: "power3.out" }, at);
+      });
+      [["#s2-l3i", 0.3, 3.6], ["#s2-l4i", 3.65, 7.5]].forEach(([el, a, b]) => {
+        tl.fromTo(el, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power2.out" }, a);
+        tl.fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.25, ease: "power1.in" }, b - 0.3);
+      });
+      window.__timelines["s2"] = tl;
+    })();
+  </script>
+</template>
