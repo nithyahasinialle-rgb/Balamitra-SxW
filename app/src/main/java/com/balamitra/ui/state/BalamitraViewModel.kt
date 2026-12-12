@@ -119,6 +119,7 @@ data class BalamitraUiState(
     val audioAmplitude: Float = 0f,
     val structuredDraft: StructuredObservationDraft? = null,
     val isVoiceConfirmationOpen: Boolean = false,
+    val isDirectVoiceSavePromptOpen: Boolean = false,
     val centreInsights: CentreInsightSummary? = null,
     val benchmarkMetrics: BenchmarkMetrics? = null,
     val toastMessage: String? = null,
@@ -497,6 +498,35 @@ class BalamitraViewModel(private val repository: ChildRepository) : ViewModel() 
 
     fun dismissVoiceConfirmation() {
         _uiState.update { it.copy(isVoiceConfirmationOpen = false, structuredDraft = null) }
+    }
+
+    fun confirmDirectVoiceDraft(updatedDraft: StructuredObservationDraft) {
+        viewModelScope.launch {
+            repository.saveConfirmedObservation(updatedDraft)
+            val matchedChild = _uiState.value.children.find {
+                it.id == updatedDraft.childId || it.name.equals(updatedDraft.childName, ignoreCase = true)
+            } ?: _uiState.value.selectedChild
+            matchedChild?.let { selectChild(it) }
+            _uiState.update {
+                it.copy(
+                    isDirectVoiceSavePromptOpen = false,
+                    isVoiceConfirmationOpen = false,
+                    structuredDraft = null,
+                    voiceTranscript = "",
+                    toastMessage = "✓ ${updatedDraft.childName} details saved!"
+                )
+            }
+        }
+    }
+
+    fun dismissDirectVoiceSavePrompt() {
+        _uiState.update {
+            it.copy(
+                isDirectVoiceSavePromptOpen = false,
+                isVoiceConfirmationOpen = false,
+                structuredDraft = null
+            )
+        }
     }
 
     fun dismissToast() {
@@ -1027,8 +1057,8 @@ class BalamitraViewModel(private val repository: ChildRepository) : ViewModel() 
                             structuredDraft = draft,
                             benchmarkMetrics = metrics,
                             voiceTranscript = result.utterance,
-                            isVoiceConfirmationOpen = true,
-                            activeTab = AppTab.OBSERVE,
+                            isDirectVoiceSavePromptOpen = true,
+                            isVoiceConfirmationOpen = false,
                             universalVoiceReply = result.spokenReply,
                             isUniversalVoiceOpen = false
                         )

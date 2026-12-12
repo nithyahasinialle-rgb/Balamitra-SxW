@@ -34,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import com.balamitra.core.localization.ExtendedStrings
 import com.balamitra.core.model.UserRole
+import com.balamitra.ui.components.DirectVoiceSaveDialog
 import com.balamitra.ui.components.FamilyProfileDialog
 import com.balamitra.ui.components.HealthChecklistDialog
 import com.balamitra.ui.components.HealthPictureGalleryDialog
@@ -297,6 +298,16 @@ fun BalamitraApp(
                     state = state,
                     viewModel = viewModel,
                     onDismiss = { viewModel.setUniversalVoiceOpen(false) }
+                )
+            }
+
+            if (state.isDirectVoiceSavePromptOpen && state.structuredDraft != null) {
+                DirectVoiceSaveDialog(
+                    draft = state.structuredDraft!!,
+                    spokenText = state.voiceTranscript,
+                    state = state,
+                    onSave = { updated -> viewModel.confirmDirectVoiceDraft(updated) },
+                    onDismiss = { viewModel.dismissDirectVoiceSavePrompt() }
                 )
             }
 

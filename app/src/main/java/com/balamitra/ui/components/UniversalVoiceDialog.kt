@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -28,6 +30,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -50,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.balamitra.ai.VoiceCommandResult
 import com.balamitra.core.localization.ExtendedStrings
+import com.balamitra.core.model.Language
+import com.balamitra.core.model.StructuredObservationDraft
 import com.balamitra.ui.state.BalamitraUiState
 import com.balamitra.ui.state.BalamitraViewModel
 import com.balamitra.ui.theme.BrandYellowPrimary
@@ -210,5 +216,151 @@ fun UniversalVoiceDialog(
             ) { Text("Run Command") }
         },
         dismissButton = { OutlinedButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+@Composable
+fun DirectVoiceSaveDialog(
+    draft: StructuredObservationDraft,
+    spokenText: String,
+    state: BalamitraUiState,
+    onSave: (StructuredObservationDraft) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val lang = state.currentLanguage
+    var selectedChild by remember(draft, state.children) {
+        mutableStateOf(
+            state.children.find { it.id == draft.childId || it.name.equals(draft.childName, ignoreCase = true) }
+                ?: state.selectedChild
+                ?: state.children.firstOrNull()
+        )
+    }
+    var childMenuOpen by remember { mutableStateOf(false) }
+    var weightText by remember(draft) { mutableStateOf(draft.weightKg?.toString() ?: "") }
+    var heightText by remember(draft) { mutableStateOf(draft.heightCm?.toString() ?: "") }
+    var nutritionText by remember(draft) { mutableStateOf(draft.foodsObserved.joinToString(", ")) }
+    var devText by remember(draft) { mutableStateOf(draft.developmentObservations.joinToString("; ")) }
+
+    val titleText = when (lang) {
+        Language.TELUGU -> "వివరాలను సేవ్ చేయాలా?"
+        Language.HINDI -> "क्या विवरण सहेजें?"
+        Language.KANNADA -> "ವಿವರಗಳನ್ನು ಉಳಿಸಬೇಕೇ?"
+        Language.MARATHI -> "तपशील जतन करायचा का?"
+        Language.ENGLISH -> "Save Updated Details?"
+    }
+    val saveLabel = when (lang) {
+        Language.TELUGU -> "సేవ్ చేయండి"
+        Language.HINDI -> "सहेजें"
+        Language.KANNADA -> "ಉಳಿಸಿ"
+        Language.MARATHI -> "जतन करा"
+        Language.ENGLISH -> "Save"
+    }
+    val cancelLabel = when (lang) {
+        Language.TELUGU -> "వద్దు / రద్దు"
+        Language.HINDI -> "रद्द करें"
+        Language.KANNADA -> "ಬೇಡ / ರದ್ದು"
+        Language.MARATHI -> "नको / रद्द"
+        Language.ENGLISH -> "Don't Save"
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(titleText, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (spokenText.isNotBlank()) {
+                    Text(
+                        "\"$spokenText\"",
+                        fontSize = 11.5.sp,
+                        color = Color(0xFF485460),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFF4F0E7))
+                            .padding(8.dp)
+                    )
+                }
+
+                // Child selector
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Child:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    androidx.compose.foundation.layout.Box {
+                        OutlinedButton(onClick = { childMenuOpen = true }) {
+                            Text(selectedChild?.name ?: draft.childName, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        DropdownMenu(expanded = childMenuOpen, onDismissRequest = { childMenuOpen = false }) {
+                            state.children.forEach { c ->
+                                DropdownMenuItem(
+                                    text = { Text("${c.name} (${c.ageYears}y)") },
+                                    onClick = {
+                                        selectedChild = c
+                                        childMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = weightText,
+                        onValueChange = { weightText = it },
+                        label = { Text("Weight (kg)") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = heightText,
+                        onValueChange = { heightText = it },
+                        label = { Text("Height (cm)") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OutlinedTextField(
+                    value = nutritionText,
+                    onValueChange = { nutritionText = it },
+                    label = { Text("Meal / Nutrition") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = devText,
+                    onValueChange = { devText = it },
+                    label = { Text("Observation / Milestone") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val target = selectedChild
+                    onSave(
+                        draft.copy(
+                            childId = target?.id ?: draft.childId,
+                            childName = target?.name ?: draft.childName,
+                            weightKg = weightText.toDoubleOrNull(),
+                            heightCm = heightText.toDoubleOrNull(),
+                            foodsObserved = nutritionText.split(",").map { it.trim() }.filter { it.isNotBlank() },
+                            developmentObservations = devText.split(";").map { it.trim() }.filter { it.isNotBlank() }
+                        )
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = BrandYellowPrimary, contentColor = DeepBlack)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(saveLabel, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text(cancelLabel) }
+        }
     )
 }
