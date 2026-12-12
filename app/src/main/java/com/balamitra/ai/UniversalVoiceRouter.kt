@@ -15,6 +15,7 @@ sealed class VoiceCommandResult {
     data class FilterAge(val category: AgeCategory, val spokenReply: String) : VoiceCommandResult()
     data class MarkAttendanceConfirm(val child: ChildEntity, val isPresent: Boolean, val spokenReply: String) : VoiceCommandResult()
     data class OpenHealthChecklist(val child: ChildEntity?, val spokenReply: String) : VoiceCommandResult()
+    data class OpenHealthGallery(val child: ChildEntity?, val spokenReply: String) : VoiceCommandResult()
     data class DailySummary(val spokenReply: String) : VoiceCommandResult()
     data class ExportPoshanReport(val spokenReply: String) : VoiceCommandResult()
     data class VoiceDataEntryDraft(val utterance: String, val spokenReply: String) : VoiceCommandResult()
@@ -72,7 +73,16 @@ object UniversalVoiceRouter {
             )
         }
 
-        // 3. Health Checklist Command
+        // 3. Disease & Health Picture Gallery Command
+        if (containsAny(lower, "gallery", "picture", "disease", "cataract", "bow leg", "knock knee", "గ్యాలరీ", "చిత్ర", "వ్యాధి", "गैलरी", "चित्र", "रोग", "ಗ್ಯಾಲರಿ", "ಚಿತ್ರ", "गॅलरी", "आजार")) {
+            val matchedChild = matchChild(lower, children)
+            return VoiceCommandResult.OpenHealthGallery(
+                matchedChild,
+                reply(lang, "Opening Disease & Health Picture Gallery.", "వ్యాధులు & ఆరోగ్య చిత్ర గ్యాలరీని తెరుస్తున్నాను.", "रोग एवं स्वास्थ्य चित्र गैलरी खोल रही हूँ।", "ರೋಗ ಮತ್ತು ಆರೋಗ್ಯ ಚಿತ್ರ ಗ್ಯಾಲರಿ ತೆರೆಯಲಾಗುತ್ತಿದೆ.", "आजार व आरोग्य चित्र गॅलरी उघडत आहे.")
+            )
+        }
+
+        // 4. Health Checklist Command
         if (containsAny(lower, "health check", "checklist", "ఆరోగ్య", "स्वास्थ्य जांच", "ಆರೋಗ್ಯ", "आरोग्य तपासणी", "referral", "రిఫరల్")) {
             val matchedChild = matchChild(lower, children)
             return VoiceCommandResult.OpenHealthChecklist(
@@ -98,8 +108,17 @@ object UniversalVoiceRouter {
             )
         }
 
-        // 5. Data Entry Check (if weight / kg / ate / height / food mentioned, route to Voice Data Entry with confirmation)
-        if (Regex("(?<![a-z])ate(?![a-z])").containsMatchIn(lower) || containsAny(lower, "kg", "weight", "cm", "height", "బరువు", "కిలో", "తిన్నాడు", "तिला", "वजन", "किलो", "ತೂಕ", "ಕೆಜಿ")) {
+        // 5. Data Entry Check (weight, height, meals, or developmental milestones -> route to structured extraction + confirmation)
+        if (Regex("(?<![a-z])ate(?![a-z])").containsMatchIn(lower) || containsAny(
+                lower,
+                "kg", "kilo", "weight", "cm", "height", "rice", "dal", "egg", "milk", "banana", "khichdi", "meal", "food",
+                "colour", "color", "instruction", "spoke", "walked", "milestone", "observation",
+                "బరువు", "కిలో", "కేజీ", "ఎత్తు", "అన్నం", "పప్పు", "గుడ్డు", "గుట్టు", "పాలు", "తిన్నాడు", "తిన్నది", "మాటలు", "రంగులు",
+                "वजन", "किलो", "चावल", "दाल", "अंडा", "दूध", "खाया", "खाई", "तिला",
+                "ತೂಕ", "ಕೆಜಿ", "ಅನ್ನ", "ಬೇಳೆ", "ಮೊಟ್ಟೆ", "ಹಾಲು", "ತಿಂದ",
+                "वजन", "किलो", "भात", "डाळ", "अंडे", "दूध", "खाल्ले"
+            )
+        ) {
             return VoiceCommandResult.VoiceDataEntryDraft(
                 clean,
                 reply(lang, "Extracted data from your voice. Please confirm before saving.", "మీ మాటల నుండి వివరాలు సేకరించాము. దయచేసి నిర్ధారించండి.", "आपकी आवाज़ से विवरण निकाल लिया गया है। कृपया पुष्टि करें।", "ನಿಮ್ಮ ಧ್ವನಿಯಿಂದ ವಿವರಗಳನ್ನು ಪಡೆಯಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಖಚಿತಪಡಿಸಿ.", "तुमच्या आवाजातून तपशील काढला आहे. कृपया खात्री करा.")
@@ -146,6 +165,12 @@ object UniversalVoiceRouter {
             return VoiceCommandResult.Navigate(
                 "CHILDREN",
                 reply(lang, "Opening Children Directory.", "పిల్లల జాబితాను తెరుస్తున్నాను.", "बच्चों की सूची खोल रही हूँ।", "ಮಕ್ಕಳ ನೋಂದಣಿ ತೆರೆಯಲಾಗುತ್ತಿದೆ.", "बाल नोंदणी उघडत आहे.")
+            )
+        }
+        if (containsAny(lower, "observe", "update", "entry", "నమోదు", "अपडेट", "ದಾಖಲಿಸಿ", "नोंदवा")) {
+            return VoiceCommandResult.Navigate(
+                "OBSERVE",
+                reply(lang, "Opening Observation & Update screen.", "పరిశీలన & అప్‌డేట్ స్క్రీన్ తెరుస్తున్నాను.", "अवलोकन और अपडेट स्क्रीन खोल रही हूँ।", "ವೀಕ್ಷಣೆ ಪರದೆ ತೆರೆಯಲಾಗುತ್ತಿದೆ.", "नोंद व अद्यतन स्क्रीन उघडत आहे.")
             )
         }
         if (containsAny(lower, "insight", "dashboard", "analytics", "విశ్లేషణ", "विश्लेषण", "ವಿಶ್ಲೇಷಣೆ")) {

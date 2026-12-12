@@ -935,6 +935,7 @@ class BalamitraViewModel(private val repository: ChildRepository) : ViewModel() 
                     "MATERNAL" -> AppTab.MATERNAL
                     "CLASSROOM" -> AppTab.CLASSROOM
                     "CHILDREN" -> AppTab.CHILDREN
+                    "OBSERVE" -> AppTab.OBSERVE
                     "INSIGHTS" -> AppTab.INSIGHTS
                     else -> AppTab.TODAY
                 }
@@ -974,6 +975,16 @@ class BalamitraViewModel(private val repository: ChildRepository) : ViewModel() 
                     it.copy(
                         healthChecklistTargetChild = result.child ?: it.selectedChild ?: it.children.firstOrNull(),
                         isHealthChecklistDialogOpen = true,
+                        universalVoiceReply = result.spokenReply,
+                        isUniversalVoiceOpen = false
+                    )
+                }
+            }
+            is VoiceCommandResult.OpenHealthGallery -> {
+                _uiState.update {
+                    it.copy(
+                        healthGalleryTargetChild = result.child ?: it.selectedChild ?: it.children.firstOrNull(),
+                        isHealthGalleryOpen = true,
                         universalVoiceReply = result.spokenReply,
                         isUniversalVoiceOpen = false
                     )

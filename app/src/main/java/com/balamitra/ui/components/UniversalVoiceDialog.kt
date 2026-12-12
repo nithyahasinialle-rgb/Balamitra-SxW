@@ -144,14 +144,14 @@ fun UniversalVoiceDialog(
                     )
                 }
 
-                // 1-Tap Voice Command Examples
+                // 1-Tap Voice Command Examples (Navigation + Updating Details)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
+                        "Raju weight 9.8 kg, ate egg",
+                        "Open health gallery",
                         "Sunitha record open cheyyandi",
-                        "Today summary",
                         "Mark Raju present",
-                        "Open health checklist",
-                        "Raju weight 9.8 kg"
+                        "Today summary"
                     ).forEach { sample ->
                         AssistChip(
                             onClick = {
